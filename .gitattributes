@@ -14,3 +14,6 @@ ios/**/*.storyboard text eol=lf
 ios/**/*.xcconfig text eol=lf
 ios/**/*.swift text eol=lf
 ios/**/Contents.json text eol=lf
+# Sunucuya kopyalanan dosyalar (betik, nginx, sshd, cron): CRLF ile
+# bash betiği "\r: command not found" verir, cron satırı okunmaz.
+deploy/host/** text eol=lf

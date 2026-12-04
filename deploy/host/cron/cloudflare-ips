@@ -1,0 +1,8 @@
+# Sunucuda: /etc/cron.d/cloudflare-ips (dosya adında nokta olmamalı, cron
+# noktalı adları atlıyor).
+# Her pazartesi 04:17 UTC: Cloudflare aralıklarını nginx'e işler.
+# Firewall adımından (docs/ops/cloudflare-hardening.md, adım 7) sonra
+# komutun sonuna --ufw eklenir; ufw kuralları da eşitlenir.
+SHELL=/bin/bash
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+17 4 * * 1 root /usr/local/sbin/cloudflare-ips.sh >> /var/log/cloudflare-ips.log 2>&1

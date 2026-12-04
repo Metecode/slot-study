@@ -44,5 +44,7 @@ class MainConfigurationTest {
         // Varsayılan 30000 olurdu; 2000 görmek ana dosyanın okunduğunu kanıtlar.
         assertThat(dataSource).isInstanceOf(HikariDataSource.class);
         assertThat(((HikariDataSource) dataSource).getConnectionTimeout()).isEqualTo(2000);
+        // Varsayılan 10; Postgres konteynerinin bellek sınırı buna göre seçildi.
+        assertThat(((HikariDataSource) dataSource).getMaximumPoolSize()).isEqualTo(5);
     }
 }
