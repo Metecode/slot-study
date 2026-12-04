@@ -12,6 +12,11 @@ spring:
       # Milisaniye: Hikari long bekler, "2s" yazılırsa uygulama açılmaz
       # (MainConfigurationTest).
       connection-timeout: 2000
+      # Varsayılan 10. Sunucu 2 vCPU; backend konteyneri 1.5 CPU ile sınırlı
+      # ve Postgres 512 MB'a sığmalı. Sorgular kısa, kullanıcı başına kilit
+      # zaten senkronları sıraya sokuyor: 5 bağlantı yeter, fazlası Postgres
+      # belleğini boşuna tutar. minimum-idle verilmedi, havuz sabit boyda.
+      maximum-pool-size: 5
 
   jpa:
     # true olursa view render edilene kadar connection pool'u meşgul eder,
