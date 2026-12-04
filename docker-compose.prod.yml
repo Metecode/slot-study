@@ -7,8 +7,14 @@
 # Dışarıdan tek giriş host nginx'i (443).
 
 # Log rotasyonu: json-file sürücüsü varsayılan olarak sınırsız büyür ve
-# diski doldurur; aynı sunucuda başka bir site de çalışıyor. Servis başına
+# diski doldurur. Servis başına
 # en fazla 3 x 10 MB.
+#
+# Kaynak sınırları: sunucu 3.8 GB RAM, 2 vCPU. Toplam üst sınır ~1.6 GB;
+# geri kalanı host nginx, Docker ve işletim sistemi için. cpus bir tavan,
+# ayırma değil: toplamın 2'yi aşması sorun değil, tek bir servis makinenin
+# tamamını yiyemez. Sınıra çarpan konteyneri çekirdek öldürür (OOM) ve
+# restart: unless-stopped yeniden başlatır.
 x-logging: &default-logging
   driver: json-file
   options:
@@ -31,6 +37,11 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql/data
     # Port açılmıyor; yalnızca compose ağı içinden erişilir.
+    # Varsayılan shared_buffers 128 MB; Hikari'nin 5 bağlantısıyla 512 MB'ta
+    # bol pay kalıyor.
+    mem_limit: 512m
+    cpus: 1.0
+    pids_limit: 200
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME} -d ${DB_NAME}"]
       interval: 10s
@@ -48,6 +59,13 @@ services:
       DB_URL: jdbc:postgresql://postgres:5432/${DB_NAME}
     ports:
       - "127.0.0.1:8082:8080"
+    # Imajda -Xmx512m (backend/Dockerfile). Heap dışı bellek (metaspace,
+    # thread yığınları, code cache) ~250-300 MB tutuyor; limit 768m'nin
+    # altına inerse heap dolmadan konteyner OOM ile öldürülür. -Xmx
+    # değişirse bu sınır da birlikte düşünülür.
+    mem_limit: 1g
+    cpus: 1.5
+    pids_limit: 512
     depends_on:
       postgres:
         condition: service_healthy
@@ -65,6 +83,10 @@ services:
     logging: *default-logging
     ports:
       - "127.0.0.1:8081:80"
+    # Yalnızca statik dosya sunan nginx.
+    mem_limit: 128m
+    cpus: 0.5
+    pids_limit: 100
     healthcheck:
       test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1/ || exit 1"]
       interval: 30s
