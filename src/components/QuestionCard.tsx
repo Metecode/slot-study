@@ -2,10 +2,10 @@ import { useEffect, useRef, useState } from "react";
 import type { KeyboardEvent as ReactKeyboardEvent } from "react";
 
 import { CATEGORY_LABELS } from "../content/labels";
-import { evaluateLexical } from "../domain/evaluate";
 import { MAX_ANSWER_LENGTH } from "../domain/progress";
 import type { QuestionProgress } from "../domain/progress";
 import type { Question } from "../domain/question";
+import { hintText } from "../domain/questionHint";
 import { StageBadge } from "./StageBadge";
 import styles from "./QuestionCard.module.css";
 
@@ -44,10 +44,10 @@ export function QuestionCard({ question, progress, onSubmit, onPass }: QuestionC
   const box = progress?.box ?? 1;
   const attempts = progress?.attempts.length ?? 0;
 
-  // İpucu her render'da tazelenir: kullanıcı yazdıkça sıradaki eksik
-  // kavrama kayar, aynı ipucunda takılı kalmaz.
-  const { missing } = evaluateLexical(question, answer);
-  const nextMissing = question.keyConcepts.find((concept) => missing.includes(concept.id));
+  // İpucu her render'da tazelenir: elle yazılmış ipucu yoksa kullanıcı
+  // yazdıkça sıradaki eksik kavrama kayar. İpucunu açıp kapamak yalnızca
+  // hintVisible'ı değiştirir; cevap aynı state'te kalır.
+  const hint = hintVisible ? hintText(question, answer) : null;
 
   /*
     Tur ilerleyince odak, ekrana yeni gelen bölüme taşınır. Kol dönüş
@@ -109,11 +109,9 @@ export function QuestionCard({ question, progress, onSubmit, onPass }: QuestionC
         </span>
       </div>
 
-      {hintVisible && (
+      {hint !== null && (
         <p className={styles.hint} aria-live="polite">
-          {nextMissing
-            ? nextMissing.label
-            : "Aranan kavramların hepsi cevabında geçiyor."}
+          {hint}
         </p>
       )}
 
