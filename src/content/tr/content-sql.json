@@ -176,6 +176,7 @@
         "Bir çalışan aynı projeye farklı rollerle iki kez atanabilseydi şema nasıl değişirdi?",
         "Bağlantı tablosuna ayrı bir id kolonu koymanın artısı ve eksisi ne olurdu?"
       ],
+      "hint": "Ayşe iki projede çalışıyor, bu projelerden birinde Can da görevli. Önerdiğin tabloları çizdiğinde, çalışan adlarını veya proje adlarını her görevlendirme için yeniden yazmadan üç görevlendirmeyi de gösterebiliyor musun?",
       "source": "Kendi derleme — PostgreSQL 18 Docs: Constraints (Primary Keys, Foreign Keys), Multicolumn Indexes",
       "origin": {
         "kind": "own"
@@ -306,6 +307,7 @@
       "followUps": [
         "Müşterilerin değil de bankanın tüm şubelerinin kümülatif hesap hareketlerini tek sorguda 'şube bazlı' ayrı ayrı göstermek istesek sorguya hangi ifadeyi eklerdik?"
       ],
+      "hint": "Sonuçta her işlem kendi satırında kalmalı ve yanında o ana kadarki bakiye yazmalı. Üç işlemi olan bir hesabı GROUP BY ile toplasan kaç satır görürdün, satır sayısını korurken toplamı nasıl biriktirebilirsin?",
       "source": "Kendi derleme — PostgreSQL 18 Docs: Window Functions (Tutorial), Value Expressions (Window Function Calls)",
       "origin": {
         "kind": "own"
@@ -1010,6 +1012,7 @@
       "followUps": [
         "SELECT içinde verdiğin bir takma adı (alias) WHERE içinde neden kullanamazsın?"
       ],
+      "hint": "\"İptal edilmemiş siparişler\" ve \"en az 5 siparişi olan müşteriler\" koşullarından hangisini tek bir satıra bakarak, hangisini ancak satırları bir araya getirdikten sonra kontrol edebilirsin? Bu ayrımı WHERE ve HAVING ile eşleştir.",
       "source": "Kendi derleme — PostgreSQL 18 Docs: Table Expressions (The WHERE Clause, The GROUP BY and HAVING Clauses)",
       "origin": {
         "kind": "own"
@@ -1263,6 +1266,7 @@
       "followUps": [
         "created_at tek başına da sık sorgulanıyorsa ne yaparsın?"
       ],
+      "hint": "Index'i soyada, aynı soyad içinde de ada göre dizilmiş bir telefon rehberi gibi düşün: yalnızca adı bilerek arama yapmak ne kadar kolay olurdu? Aynı soruyu account_id ve created_at için sor.",
       "source": "Kendi derleme — PostgreSQL 18 Docs: Multicolumn Indexes; PostgreSQL 18 release notes (skip scan)",
       "origin": {
         "kind": "own"
@@ -2469,6 +2473,7 @@
       "followUps": [
         "Keyset pagination'da geri (önceki sayfa) gitmeyi nasıl uygularsın?"
       ],
+      "hint": "LIMIT 20 OFFSET 100000 istediğinde veritabanının o ilk 100.000 satırla ne yaptığını adım adım düşün. Kullanıcı 2. sayfadayken listenin başına yeni bir kayıt eklenirse 3. sayfada ne görür?",
       "source": "Kendi derleme — PostgreSQL 18 Docs: LIMIT and OFFSET, Row and Array Comparisons (Row Constructor Comparison)",
       "origin": {
         "kind": "own"

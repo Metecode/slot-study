@@ -83,6 +83,13 @@ export const questionSchema = z.object({
   keyConcepts: z.array(keyConceptSchema).min(3).max(6),
   /** Mülakatçının devam sorusu. AI turu bunları örnek olarak kullanır. */
   followUps: z.array(z.string().min(10)).max(3).optional(),
+  /**
+   * Elle yazılmış ipucu: en fazla iki cümle, bir sonraki düşünme adımı.
+   * Cevabı vermez, kullanıcının ne yazdığını varsaymaz. Yoksa "İpucu"
+   * düğmesi cevapta henüz geçmeyen kavramın etiketini gösterir
+   * (bkz. domain/questionHint.ts).
+   */
+  hint: z.string().min(10).max(240).optional(),
   /** Katkı rehberi gereği: soru nereden türetildi. */
   source: z.string().optional(),
   origin: originSchema,
