@@ -176,7 +176,7 @@
         "Bir çalışan aynı projeye farklı rollerle iki kez atanabilseydi şema nasıl değişirdi?",
         "Bağlantı tablosuna ayrı bir id kolonu koymanın artısı ve eksisi ne olurdu?"
       ],
-      "hint": "Ayşe iki projede çalışıyor, bu projelerden birinde Can da görevli. Önerdiğin yapıyı bu örnekle çizdiğinde üç görevlendirmeyi de çalışan veya proje bilgilerini tekrarlamadan gösterebiliyor musun?",
+      "hint": "Ayşe iki projede çalışıyor, bu projelerden birinde Can da görevli. Önerdiğin tabloları çizdiğinde, çalışan adlarını veya proje adlarını her görevlendirme için yeniden yazmadan üç görevlendirmeyi de gösterebiliyor musun?",
       "source": "Kendi derleme — PostgreSQL 18 Docs: Constraints (Primary Keys, Foreign Keys), Multicolumn Indexes",
       "origin": {
         "kind": "own"
