@@ -271,6 +271,32 @@ shadcn/ui bileşenleri ihtiyaç oldukça tek tek eklenir, toplu kurulmaz.
   yalnızca sürümü yazar, build durmaz; dev sunucusunda "dev". Dosya
   `tsconfig.node.json`'da ve `Dockerfile.frontend`'de tek tek sayılı.
 
+## Sunucu (host)
+
+Adımlar `docs/ops/cloudflare-hardening.md`'de, dosyalar `deploy/host/`'ta
+(LF zorunlu, `.gitattributes`). Sunucuda değişen dosya repoda da değişir.
+
+- **Yalnızca Cloudflare proxy'si üzerinden.** 80/443 ufw'de yalnızca
+  Cloudflare aralıklarına açık, 22 herkese. Origin sertifikası Cloudflare
+  Origin CA: DNS kaydı gri buluta çevrilirse site sertifika hatası verir.
+  Let's Encrypt/certbot slot için kullanılmıyor.
+- **Gerçek IP rate limit'ten önce gelir.** `cloudflare-ips.sh` set_real_ip_from
+  listesini (ve `--ufw` ile firewall'u) haftalık cron'la eşitler; liste
+  doğrulanmadan hiçbir şeye dokunmaz. Gerçek IP olmadan `limit_req` bütün
+  kullanıcıları birkaç Cloudflare IP'sinde toplar.
+- **Üç zone:** `slot_api` (`/api/`, 10r/s), `slot_session` (refresh/logout,
+  30r/m: CGNAT arkasında açılıştaki refresh 429 almasın; alırsa kullanıcı
+  misafir görünür), `slot_auth` (`/oauth2/`, `/login/`, 5r/m). Yeni bir
+  auth ucu eklenirse hangi zone'a girdiği düşünülür.
+- **`/api/events`'te `limit_req_log_level warn`.** Ret satırı error.log'a
+  IP yazar; warn, varsayılan error seviyesinin altında kalır. nginx.conf'ta
+  error_log seviyesi düşürülürse IP yazılmaya başlar.
+- **Gövde sınırı 1m, `/api/progress` 4m.** Merge ilerlemeyi bölmeden
+  gönderiyor; istemcide parçalama gelirse sınır düşürülebilir.
+- **Konteyner limitleri `-Xmx`'e bağlı.** Backend `mem_limit` 1g; imajdaki
+  `-Xmx512m` artarsa limit de artar (heap dışı ~250-300 MB). Hikari havuzu
+  5, Postgres 512m buna göre.
+
 ## Backend (`backend/`)
 
 - **Sadece senkron için.** Uygulama backend'siz tam çalışır
