@@ -3,11 +3,19 @@
 Canlı adres: https://slot.meteucar.com
 
 ```
-internet ──443──> host nginx (TLS)
-                    ├─ /api/, /oauth2/, /login/ ──> 127.0.0.1:8082  backend  (konteyner 8080)
-                    └─ /                         ──> 127.0.0.1:8081  frontend (konteyner 80)
-                                                     backend ──> postgres (port açmaz)
+internet ──> Cloudflare proxy ──443──> host nginx (Origin CA, gerçek IP, rate limit)
+              (Full strict)               ├─ /api/, /oauth2/, /login/ ──> 127.0.0.1:8082  backend  (konteyner 8080)
+                                          └─ /                         ──> 127.0.0.1:8081  frontend (konteyner 80)
+                                                                           backend ──> postgres (port açmaz)
 ```
+
+- Sunucuya 80/443 yalnızca Cloudflare IP aralıklarından açık (ufw), 22
+  herkese açık. Site yalnızca turuncu bulutla çalışır: origin sertifikası
+  Cloudflare Origin CA, tarayıcılar ona güvenmez.
+- Host nginx'in site dosyası, rate limit zone'ları, Cloudflare IP betiği,
+  sshd ve fail2ban ayarları `deploy/host/`'ta. Kurulum, doğrulama ve geri
+  alma adımları: [ops/cloudflare-hardening.md](ops/cloudflare-hardening.md).
+  Sunucuda değiştirilen dosya repoda da değiştirilir.
 
 - Image'lar GitHub Actions'ta derlenir, `ghcr.io/metecode/slot-frontend` ve
   `ghcr.io/metecode/slot-backend` olarak itilir. Etiket her zaman commit
@@ -84,7 +92,9 @@ yeni parmak iziyle güncelle.
 ## İlk kurulum
 
 Sunucu hazır sayılıyor: Debian 13, host nginx + TLS, Docker, deploy
-kullanıcısı, `/opt/mulakat`. Kalan adımlar:
+kullanıcısı, `/opt/mulakat`. Cloudflare, firewall, rate limit ve SSH
+ayarları [ops/cloudflare-hardening.md](ops/cloudflare-hardening.md)'de.
+Kalan adımlar:
 
 1. **GitHub OAuth uygulaması** (canlı için ayrı bir tane):
    - Homepage URL: `https://slot.meteucar.com`
@@ -132,7 +142,8 @@ kullanıcısı, `/opt/mulakat`. Kalan adımlar:
 ## Kullanım ölçümü ucu (`/api/events`)
 
 Olaylar hesapla ilişkilendirilmeyen, rastgele kurulum kimliğiyle gelir; IP
-hiçbir yerde tutulmamalı. Uygulama IP saklamıyor (Tomcat erişim günlüğü
+hiçbir yerde tutulmamalı. Canlıdaki blok `deploy/host/nginx/slot.conf`'ta;
+aşağıdaki, oradaki ayarların gerekçesi. Uygulama IP saklamıyor (Tomcat erişim günlüğü
 kapalı, tabloda IP kolonu yok), ama host nginx'in erişim günlüğü her isteğin
 IP'sini yazar ve olay isteği o IP'yi kurulum kimliğinin gönderildiği anla
 eşleştirmeye yeter. Bu uç için host nginx'e ayrı bir blok eklenir; `= `
@@ -144,6 +155,10 @@ location = /api/events {
     access_log off;
     # 50 olaylık batch ~15 KB; varsayılan 1 MB'ın gereği yok.
     client_max_body_size 64k;
+    # Rate limit reddi varsayılan olarak error.log'a "client: <IP>" yazar;
+    # warn, error_log'un varsayılan seviyesinin altında kalır.
+    limit_req zone=slot_api burst=20 nodelay;
+    limit_req_log_level warn;
 
     proxy_pass http://127.0.0.1:8082;
     proxy_set_header Host              $host;
