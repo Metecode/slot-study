@@ -1,0 +1,14 @@
+# Sunucuda: /etc/fail2ban/filter.d/sshd.local
+# (Ad sabit: fail2ban filter.d/sshd.conf'u okuduktan sonra aynı adlı .local'ı
+# üstüne uygular. .gitignore'daki *.local kuralından bu dosya ayrıca hariç.)
+#
+# Debian 13'teki OpenSSH 10 başarısız girişleri sshd değil sshd-session
+# süreci adıyla yazıyor, birimin adı da sshd.service değil ssh.service.
+# Paketteki filtre ikisini de tanımıyor: journal'da deneme dolu olduğu halde
+# "Total failed" sıfırda kalıyor, fail2ban hiçbir şeyi engellemiyordu.
+
+[DEFAULT]
+_daemon = sshd(?:-session)?
+
+[Init]
+journalmatch = _SYSTEMD_UNIT=ssh.service + _COMM=sshd + _COMM=sshd-session

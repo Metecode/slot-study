@@ -689,14 +689,17 @@ kullanıcısının girişini bir sonraki deploy doğrular, ya da Actions → Dep
 
 ### 7e — fail2ban
 
-**Sunucuda:** OpenSSH 10 başarısız girişleri `sshd-session` süreci adıyla
-yazıyor, Debian'da birimin adı `ssh.service`. Kurulumdan sonra filtrenin
-gerçekten eşleştiğini doğrula; "Total failed" sıfırda kalıyorsa fail2ban
-hiçbir şeyi engellemiyordur.
+**Sunucuda:** iki dosya kurulur: jail (`slot-sshd.conf`) ve filtre
+düzeltmesi (`sshd.local`). Filtre düzeltmesi isteğe bağlı değil: Debian
+13'teki OpenSSH 10 başarısız girişleri `sshd-session` süreci adıyla
+yazıyor, birimin adı da `ssh.service`. Paketteki filtre ikisini de
+tanımıyor; düzeltme olmadan journal dolu olduğu halde "Total failed"
+sıfırda kalır ve fail2ban hiçbir şeyi engellemez.
 
 ```sh
 apt update && apt install -y fail2ban python3-systemd
 install -m 644 /root/hardening/fail2ban/slot-sshd.conf /etc/fail2ban/jail.d/slot-sshd.conf
+install -m 644 /root/hardening/fail2ban/sshd.local /etc/fail2ban/filter.d/sshd.local
 fail2ban-client -t && echo "yapılandırma tamam"
 systemctl enable fail2ban
 systemctl restart fail2ban
@@ -715,20 +718,9 @@ fail2ban-regex systemd-journal sshd | grep -E '^Lines|Failregex'
 Birkaç dakika sonra `fail2ban-client status sshd`'de "Total failed" ve
 genelde "Currently banned" sıfırdan büyük olur.
 
-**Yalnızca journal'da deneme olduğu halde eşleşme 0 ise:** filtreye
-`sshd-session` ve `ssh.service`'i öğret, sonra yukarıdaki doğrulamayı
-tekrarla.
-
-```sh
-cat > /etc/fail2ban/filter.d/sshd.local <<'EOF'
-[DEFAULT]
-_daemon = sshd(?:-session)?
-
-[Init]
-journalmatch = _SYSTEMD_UNIT=ssh.service + _COMM=sshd + _COMM=sshd-session
-EOF
-systemctl restart fail2ban
-```
+Journal'da deneme olduğu halde eşleşme 0 ise filtre düzeltmesi
+okunmuyordur: `ls -l /etc/fail2ban/filter.d/sshd.local` ile dosyanın
+yerinde olduğuna bak, `systemctl restart fail2ban` ve doğrulamayı tekrarla.
 
 ### Geri al
 

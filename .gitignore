@@ -11,6 +11,8 @@ node_modules
 dist
 dist-ssr
 *.local
+# fail2ban filtre geçersiz kılması: adı .local olmak zorunda.
+!deploy/host/fail2ban/sshd.local
 .vercel
 .env
 .env.local
