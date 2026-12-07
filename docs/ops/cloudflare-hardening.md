@@ -454,18 +454,20 @@ workflow'uyla kurulur.
 
 ### Doğrula
 
-**Sunucuda:**
+**Sunucuda:** `docker compose` burada kullanılmaz: compose dosyası image
+etiketinde `${IMAGE_TAG:?}` istiyor ve `ps`/`exec` bile etiketsiz
+çalışmıyor. Konteynerler adlarıyla çağrılır; compose projesi `/opt/mulakat`
+klasöründen adını aldığı için adlar `mulakat-<servis>-1`.
 
 ```sh
-cd /opt/mulakat
-docker compose -f docker-compose.prod.yml ps        # üçü de healthy
-docker inspect -f '{{.Name}} mem={{.HostConfig.Memory}} cpus={{.HostConfig.NanoCpus}} pids={{.HostConfig.PidsLimit}}' \
-  $(docker compose -f docker-compose.prod.yml ps -q)
+C="mulakat-backend-1 mulakat-postgres-1 mulakat-frontend-1"
+docker ps --filter name=mulakat- --format '{{.Names}}\t{{.Status}}'   # üçü de (healthy)
+docker inspect -f '{{.Name}} mem={{.HostConfig.Memory}} cpus={{.HostConfig.NanoCpus}} pids={{.HostConfig.PidsLimit}}' $C
 #   backend mem=1073741824 cpus=1500000000, postgres 536870912 / 1000000000, frontend 134217728 / 500000000
-docker stats --no-stream                             # MEM USAGE / LIMIT sütunu
+docker stats --no-stream $C                          # MEM USAGE / LIMIT sütunu
 
 # Backend'in Postgres bağlantı sayısı: en fazla 5.
-docker compose -f docker-compose.prod.yml exec postgres sh -c \
+docker exec mulakat-postgres-1 sh -c \
   'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Atc "select count(*) from pg_stat_activity where usename = current_user and pid <> pg_backend_pid()"'
 
 # Dışarıya açık port yok: yalnızca 127.0.0.1:8081/8082, 5432 hiç yok.
@@ -485,7 +487,7 @@ sayısı, sınırın dar kaldığını gösterir.
 
 ```sh
 docker inspect -f '{{.Name}} oom={{.State.OOMKilled}} restarts={{.RestartCount}}' \
-  $(docker compose -f /opt/mulakat/docker-compose.prod.yml ps -q)
+  mulakat-backend-1 mulakat-postgres-1 mulakat-frontend-1
 ```
 
 ### Geri al
@@ -689,14 +691,17 @@ kullanıcısının girişini bir sonraki deploy doğrular, ya da Actions → Dep
 
 ### 7e — fail2ban
 
-**Sunucuda:** OpenSSH 10 başarısız girişleri `sshd-session` süreci adıyla
-yazıyor, Debian'da birimin adı `ssh.service`. Kurulumdan sonra filtrenin
-gerçekten eşleştiğini doğrula; "Total failed" sıfırda kalıyorsa fail2ban
-hiçbir şeyi engellemiyordur.
+**Sunucuda:** iki dosya kurulur: jail (`slot-sshd.conf`) ve filtre
+düzeltmesi (`sshd.local`). Filtre düzeltmesi isteğe bağlı değil: Debian
+13'teki OpenSSH 10 başarısız girişleri `sshd-session` süreci adıyla
+yazıyor, birimin adı da `ssh.service`. Paketteki filtre ikisini de
+tanımıyor; düzeltme olmadan journal dolu olduğu halde "Total failed"
+sıfırda kalır ve fail2ban hiçbir şeyi engellemez.
 
 ```sh
 apt update && apt install -y fail2ban python3-systemd
 install -m 644 /root/hardening/fail2ban/slot-sshd.conf /etc/fail2ban/jail.d/slot-sshd.conf
+install -m 644 /root/hardening/fail2ban/sshd.local /etc/fail2ban/filter.d/sshd.local
 fail2ban-client -t && echo "yapılandırma tamam"
 systemctl enable fail2ban
 systemctl restart fail2ban
@@ -715,20 +720,9 @@ fail2ban-regex systemd-journal sshd | grep -E '^Lines|Failregex'
 Birkaç dakika sonra `fail2ban-client status sshd`'de "Total failed" ve
 genelde "Currently banned" sıfırdan büyük olur.
 
-**Yalnızca journal'da deneme olduğu halde eşleşme 0 ise:** filtreye
-`sshd-session` ve `ssh.service`'i öğret, sonra yukarıdaki doğrulamayı
-tekrarla.
-
-```sh
-cat > /etc/fail2ban/filter.d/sshd.local <<'EOF'
-[DEFAULT]
-_daemon = sshd(?:-session)?
-
-[Init]
-journalmatch = _SYSTEMD_UNIT=ssh.service + _COMM=sshd + _COMM=sshd-session
-EOF
-systemctl restart fail2ban
-```
+Journal'da deneme olduğu halde eşleşme 0 ise filtre düzeltmesi
+okunmuyordur: `ls -l /etc/fail2ban/filter.d/sshd.local` ile dosyanın
+yerinde olduğuna bak, `systemctl restart fail2ban` ve doğrulamayı tekrarla.
 
 ### Geri al
 

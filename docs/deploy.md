@@ -130,12 +130,14 @@ Kalan adımlar:
 6. Doğrula:
    ```sh
    curl -i https://slot.meteucar.com/api/health
-   ssh <VPS_USER>@<VPS_HOST> 'cd /opt/mulakat && docker compose -f docker-compose.prod.yml ps'
+   ssh <VPS_USER>@<VPS_HOST> "docker ps --filter name=mulakat- --format '{{.Names}} {{.Status}}'"
    ```
    `/api/health` veritabanına da `SELECT 1` atar: 200 uygulamanın ve
    DB bağlantısının ayakta olduğunu, 503 `{"status":"down","db":"down"}`
    DB'ye erişilemediğini gösterir (ayrıntı backend logunda).
-   `docker compose ps` çıktısında üç servis de `healthy` olmalı. Dışarıdan
+   Üç konteyner de (`mulakat-backend-1`, `-postgres-1`, `-frontend-1`)
+   `(healthy)` olmalı. Compose yerine `docker ps` kullanılır: compose
+   dosyası `IMAGE_TAG` olmadan `ps` bile çalıştırmıyor. Dışarıdan
    8081/8082'ye erişilemediğini de kontrol et:
    `curl -m 5 http://<VPS_HOST>:8082/api/health` zaman aşımına uğramalı.
 
@@ -243,12 +245,12 @@ kadar sürebilir; 200 gelene kadar birkaç kez dene.
 
 ```sh
 curl -i https://slot.meteucar.com/api/health  # 200 ve {"status":"up"}
-docker compose -f docker-compose.prod.yml ps  # backend "healthy"
+docker ps --filter name=mulakat- --format '{{.Names}} {{.Status}}'  # backend (healthy)
 ```
 
 503 `{"status":"down","db":"down"}` uygulamanın açıldığını ama
 veritabanına erişemediğini gösterir; ayrıntı
-`docker compose -f docker-compose.prod.yml logs backend`'de.
+`docker logs mulakat-backend-1`'de.
 
 **Image sunucuda yoksa elle pull token gerekir.** ghcr.io paketleri
 private; deploy job'unun token'ı job bitince geçersiz olur ve sunucuda
