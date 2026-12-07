@@ -454,18 +454,20 @@ workflow'uyla kurulur.
 
 ### Doğrula
 
-**Sunucuda:**
+**Sunucuda:** `docker compose` burada kullanılmaz: compose dosyası image
+etiketinde `${IMAGE_TAG:?}` istiyor ve `ps`/`exec` bile etiketsiz
+çalışmıyor. Konteynerler adlarıyla çağrılır; compose projesi `/opt/mulakat`
+klasöründen adını aldığı için adlar `mulakat-<servis>-1`.
 
 ```sh
-cd /opt/mulakat
-docker compose -f docker-compose.prod.yml ps        # üçü de healthy
-docker inspect -f '{{.Name}} mem={{.HostConfig.Memory}} cpus={{.HostConfig.NanoCpus}} pids={{.HostConfig.PidsLimit}}' \
-  $(docker compose -f docker-compose.prod.yml ps -q)
+C="mulakat-backend-1 mulakat-postgres-1 mulakat-frontend-1"
+docker ps --filter name=mulakat- --format '{{.Names}}\t{{.Status}}'   # üçü de (healthy)
+docker inspect -f '{{.Name}} mem={{.HostConfig.Memory}} cpus={{.HostConfig.NanoCpus}} pids={{.HostConfig.PidsLimit}}' $C
 #   backend mem=1073741824 cpus=1500000000, postgres 536870912 / 1000000000, frontend 134217728 / 500000000
-docker stats --no-stream                             # MEM USAGE / LIMIT sütunu
+docker stats --no-stream $C                          # MEM USAGE / LIMIT sütunu
 
 # Backend'in Postgres bağlantı sayısı: en fazla 5.
-docker compose -f docker-compose.prod.yml exec postgres sh -c \
+docker exec mulakat-postgres-1 sh -c \
   'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Atc "select count(*) from pg_stat_activity where usename = current_user and pid <> pg_backend_pid()"'
 
 # Dışarıya açık port yok: yalnızca 127.0.0.1:8081/8082, 5432 hiç yok.
@@ -485,7 +487,7 @@ sayısı, sınırın dar kaldığını gösterir.
 
 ```sh
 docker inspect -f '{{.Name}} oom={{.State.OOMKilled}} restarts={{.RestartCount}}' \
-  $(docker compose -f /opt/mulakat/docker-compose.prod.yml ps -q)
+  mulakat-backend-1 mulakat-postgres-1 mulakat-frontend-1
 ```
 
 ### Geri al
