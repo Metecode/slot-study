@@ -44,8 +44,8 @@ const android = Capacitor.getPlatform() === "android";
  *   eklentisi createChannel'ı "unimplemented" ile reddediyor; kanal
  *   kurulmadan zamanlamaya geçilmediği için iOS'ta hatırlatıcı hiç
  *   kurulmuyordu.
- * - sameOriginPages: Sitenin statik sayfaları (/privacy) uygulamayla aynı
- *   origin'de mi. Native'de origin yerel (yukarıda); göreli /privacy
+ * - sameOriginPages: Sitenin statik sayfaları (/privacy, /terms) uygulamayla
+ *   aynı origin'de mi. Native'de origin yerel (yukarıda); göreli /privacy
  *   paketteki kopyaya ya da uygulamanın kendisine düşerdi. Bağlantı orada
  *   canlı sitenin mutlak adresine gider, Capacitor onu sistem tarayıcısına
  *   (iOS'ta Safari) verir.

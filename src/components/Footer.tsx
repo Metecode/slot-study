@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 
+import { LegalLink } from "./LegalLink";
 import { LicensesDialog } from "./LicensesDialog";
-import { PrivacyLink } from "./PrivacyLink";
 import { VersionInfo } from "./VersionInfo";
 import { REPO_URL } from "../content/licenses";
 import styles from "./Footer.module.css";
@@ -50,7 +50,9 @@ export function Footer() {
             </button>
           </li>
           <li>
-            <PrivacyLink className={styles.link}>Gizlilik</PrivacyLink>
+            <LegalLink page="privacy" className={styles.link}>
+              Gizlilik
+            </LegalLink>
           </li>
         </ul>
         {/* Hangi derlemenin çalıştığını söyler; hata bildiriminde işe yarar. */}

@@ -14,7 +14,7 @@ import { useBodyScrollLock } from "../hooks/useBodyScrollLock";
 /*
   Uygulama içi diyalog, ayrı bir sayfa değil: web'de ve native'de aynı
   çalışıyor. Statik bir sayfa native'de canlı siteye gitmek zorunda
-  kalırdı (bkz. PrivacyLink); buradaki metinler pakette, çevrimdışı da
+  kalırdı (bkz. LegalLink); buradaki metinler pakette, çevrimdışı da
   açılıyor. Dış bağlantılar target="_blank": Capacitor onları sistem
   tarayıcısına veriyor.
 
