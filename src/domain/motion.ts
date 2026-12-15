@@ -31,7 +31,7 @@ export const SHORT_SOUND_SCALE = 0.6;
  * İki satır tıkı arasındaki en kısa süre. Daha sık tıklar ayrı ayrı
  * duyulmuyor, tek bir vızıltıya dönüşüyor. Sınır iki makara için ortak.
  */
-export const TICK_MIN_GAP_MS = 25;
+export const TICK_MIN_GAP_MS = 38;
 
 /**
  * Bir sonuç geri bildirimi (duruş sesi ya da titreşimi) öncekinden bu

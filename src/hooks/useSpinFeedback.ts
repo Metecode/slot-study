@@ -1,5 +1,6 @@
 import { useRef } from "react";
 
+import type { ReelIndex } from "../audio/machineSound";
 import { RESULT_FEEDBACK_GAP_MS } from "../domain/motion";
 import { createFeedbackGate } from "../domain/resultFeedback";
 import type { SpinPlan } from "../domain/spinTiming";
@@ -23,7 +24,7 @@ export type SpinFeedback = {
   /** Satır tıkı; dinleyici yoksa undefined (Drum şeridi hiç izlemez). */
   rowPass: (plan: SpinPlan) => (() => void) | undefined;
   /** Bir tambur durdu. */
-  reelStopped: (plan: SpinPlan) => void;
+  reelStopped: (plan: SpinPlan, reelIndex: ReelIndex) => void;
 };
 
 export function useSpinFeedback(soundEnabled: boolean): SpinFeedback {
@@ -36,15 +37,15 @@ export function useSpinFeedback(soundEnabled: boolean): SpinFeedback {
     leverPulled(plan) {
       if (!plan.leverFeedback) return;
       // Ses ve titreşim aynı anda: kol çekişinin tek anı burası.
-      sound.lever(plan.soundScale);
+      sound.spin(plan.soundScale);
       haptics.leverPull();
     },
     rowPass(plan) {
       return soundEnabled && plan.ticks ? sound.tick : undefined;
     },
-    reelStopped(plan) {
+    reelStopped(plan, reelIndex) {
       if (!gateRef.current(performance.now())) return;
-      sound.stop(plan.soundScale);
+      sound.stop(reelIndex, plan.soundScale);
       haptics.reelStop();
     },
   };

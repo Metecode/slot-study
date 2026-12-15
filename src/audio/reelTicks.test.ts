@@ -69,8 +69,8 @@ describe("shouldPlayTick", () => {
     expect(shouldPlayTick(1100, 1000)).toBe(true);
   });
 
-  it("varsayılan sınır 25ms", () => {
-    expect(TICK_MIN_GAP_MS).toBe(25);
+  it("varsayılan sınır 38ms", () => {
+    expect(TICK_MIN_GAP_MS).toBe(38);
   });
 
   it("özel sınır verilebilir", () => {

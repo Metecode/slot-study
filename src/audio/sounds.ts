@@ -1,5 +1,4 @@
 import { getRunningGraph } from "./audioContext";
-import { shouldPlayTick } from "./reelTicks";
 
 /* ------------------------------------------------------------------ */
 /* Makine sesleri — sentez, dosya yok                                  */
@@ -12,9 +11,6 @@ import { shouldPlayTick } from "./reelTicks";
 const SILENCE = 0.0001;
 
 type Graph = NonNullable<ReturnType<typeof getRunningGraph>>;
-
-/** Tıkların ortak sınırı için son tık zamanı (ms). İki tambur paylaşır. */
-let lastTickAt: number | null = null;
 
 /** Tek bir sönümlü zarf: atak kadar sürede tepeye, sonra üstel iniş. */
 function envelope(
@@ -79,14 +75,14 @@ function thump(
 }
 
 /**
- * Kol çekildi: mandalın kısa metalik çıtırtısı ve altında düşük bir
+ * Dönüş başladı: mandalın kısa metalik çıtırtısı ve altında düşük bir
  * darbe. Toplam ~120ms. İkinci, daha zayıf çıtırtı mandalın yerine
  * oturmasıdır.
  *
  * scale süreleri çarpar (domain/spinTiming.ts soundScale): Kısa modda
  * ses kısalır, tınısı aynı kalır.
  */
-export function playLever(scale = 1): void {
+export function playSpin(scale = 1): void {
   const graph = getRunningGraph();
   if (!graph) return;
   const t = graph.context.currentTime;
@@ -96,17 +92,10 @@ export function playLever(scale = 1): void {
   thump(graph, { start: t, from: 150, to: 60, peak: 0.8, decay: 0.12 * scale });
 }
 
-/**
- * Bir yüz ödeme çizgisinden geçti: ~15ms, yüksek frekanslı tık.
- * Önceki tıka TICK_MIN_GAP_MS'den yakınsa atlanır.
- */
+/** Bir yüz ödeme çizgisinden geçti: ~15ms, yüksek frekanslı tık. Sıklık sınırı machineSound.ts'te. */
 export function playTick(): void {
   const graph = getRunningGraph();
   if (!graph) return;
-
-  const now = performance.now();
-  if (!shouldPlayTick(now, lastTickAt)) return;
-  lastTickAt = now;
 
   noiseBurst(graph, {
     start: graph.context.currentTime,
@@ -118,7 +107,7 @@ export function playTick(): void {
   });
 }
 
-/** Tambur durdu: tok bir darbe ve boğuk bir temas sesi. scale: bkz. playLever. */
+/** Tambur durdu: tok bir darbe ve boğuk bir temas sesi. scale: bkz. playSpin. */
 export function playStop(scale = 1): void {
   const graph = getRunningGraph();
   if (!graph) return;

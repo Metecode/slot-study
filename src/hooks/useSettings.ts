@@ -1,7 +1,7 @@
 import { useLayoutEffect, useState } from "react";
 
 import { ensureAudioReady } from "../audio/audioContext";
-import { playLever } from "../audio/sounds";
+import { machineSound } from "../audio/machineSound";
 import type { AnimationMode, Store } from "../domain/progress";
 import { resolveAnimationMode } from "../domain/spinTiming";
 import { haptics } from "../platform/haptics";
@@ -60,7 +60,7 @@ export function useSettings(initial: Store["settings"]): Settings {
   function changeSound(enabled: boolean) {
     if (enabled) {
       ensureAudioReady();
-      playLever();
+      machineSound.spin();
     }
     setSoundEnabled(enabled);
   }

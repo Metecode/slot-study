@@ -291,7 +291,7 @@ export function Machine({
                 frozenLabel={frozenLeft}
                 onRowPass={onRowPass}
                 onSettle={() => {
-                  feedback.reelStopped(plan);
+                  feedback.reelStopped(plan, 0);
                   bumpTick(leftSlotRef.current);
                   if (settleOwner === "left") onSettle();
                 }}
@@ -308,7 +308,7 @@ export function Machine({
                 frozenLabel={frozenRight}
                 onRowPass={onRowPass}
                 onSettle={() => {
-                  feedback.reelStopped(plan);
+                  feedback.reelStopped(plan, 1);
                   bumpTick(rightSlotRef.current);
                   if (settleOwner === "right") onSettle();
                 }}
