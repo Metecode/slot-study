@@ -1,7 +1,6 @@
 import { useEffect, useEffectEvent, useId, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 
-import { usePrefersReducedMotion } from "../../hooks/usePrefersReducedMotion";
 import { haptics } from "../../platform/haptics";
 import { ratingSavedLabel, reviewWhenLabel } from "../../domain/leitner";
 import type { Box, SelfRating as Rating } from "../../domain/progress";
@@ -21,13 +20,6 @@ const RATINGS: ReadonlyArray<{ rating: Rating; label: string; shortcut: string }
   { rating: 1, label: "Kısmen", shortcut: "2" },
   { rating: 0, label: "Bilmiyordum", shortcut: "3" },
 ];
-
-/**
- * Seçimden sonra kolun çekilmesine kadar geçen süre. Seçili durum ve
- * "Kaydedildi" satırı bu arada görünür; kullanıcı neye bastığını ve
- * sonucunu okumadan ekran değişmesin.
- */
-const CHOICE_HOLD_MS = 400;
 
 /**
  * Kısayollar yazı alanındayken çalışmaz: cevabın içine "1" yazan
@@ -70,28 +62,23 @@ export function SelfRating({
   */
   const titleId = useId();
 
-  const reduced = usePrefersReducedMotion();
   const [chosen, setChosen] = useState<Rating | null>(null);
-  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  // Tur kapanınca bileşen sökülüyor; bekleyen sayaç kalmasın.
-  useEffect(() => () => {
-    if (timerRef.current) clearTimeout(timerRef.current);
-  }, []);
+  /** İlk seçim kesin. State değil ref: render'ı beklemeden gelen ikinci seçim de görsün. */
+  const choiceMadeRef = useRef(false);
 
   function handleChoose(rating: Rating) {
-    // İkinci tıklama ya da tuş ilk seçimin kaydını ikiye katlamasın.
-    if (chosen !== null) return;
+    if (choiceMadeRef.current) return;
+    choiceMadeRef.current = true;
     setChosen(rating);
-    // Dokunulduğu anda, 400 ms beklemeden: kayıt alındı. Üç seçenekte aynı;
-    // "Bilmiyordum"a farklı titreşim dürüst cevabı cezalandırırdı.
+    // Üç seçenekte aynı: "Bilmiyordum"a farklı titreşim dürüst cevabı
+    // cezalandırırdı.
     haptics.rated();
-
-    if (reduced) {
-      onRate(rating);
-      return;
-    }
-    timerRef.current = setTimeout(() => onRate(rating), CHOICE_HOLD_MS);
+    /*
+      Kayıt hemen, zamanlayıcısız: beklerken çevirmek ya da sayfayı kapatmak
+      değerlendirmeyi kaybettiriyordu. Seçimin okunacağı kadar ekranda
+      kalması Stage'in işi (stageExit.ts).
+    */
+    onRate(rating);
   }
 
   const onShortcut = useEffectEvent((event: KeyboardEvent) => {
