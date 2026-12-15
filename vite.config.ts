@@ -45,10 +45,10 @@ const backendProxy = {
 // index.html verilseydi giriş sunucuya hiç ulaşmazdı.
 const serverOnlyPaths = [/^\/api\//, /^\/oauth2\//, /^\/login\//];
 
-// Gizlilik sayfaları React uygulamasının parçası değil, kendi HTML'leri var
-// (privacy/). Sayfa geçişi SPA yedeğine düşseydi politikanın yerine
-// uygulama açılırdı. Sondaki / ile ve onsuz: /privacy, /privacy/, /privacy/en…
-const staticPagePaths = [/^\/privacy(\/|$)/];
+// Gizlilik ve koşullar sayfaları React uygulamasının parçası değil, kendi
+// HTML'leri var (privacy/, terms/). Sayfa geçişi SPA yedeğine düşseydi metnin
+// yerine uygulama açılırdı. Sondaki / ile ve onsuz: /privacy, /privacy/, /privacy/en…
+const staticPagePaths = [/^\/privacy(\/|$)/, /^\/terms(\/|$)/];
 
 /*
   Yalnızca native'de (Capacitor) dinamik import ile yüklenen modüller:
@@ -120,7 +120,7 @@ const pwa = VitePWA({
 
 /*
   PWA eklentisi manifest bağlantısını derlenen HTML'lerin hepsine ekliyor.
-  Gizlilik sayfaları kurulabilir bir uygulama değil: bağlantı yalnızca o
+  Statik sayfalar kurulabilir bir uygulama değil: bağlantı yalnızca o
   sayfalardan çıkarılır. Kayıt betiği eklenmiyor (injectRegister: false),
   sayfalar JS'siz kalıyor. Eklentinin build parçası enforce: "post" ile en
   sona sıralanıyor; bu eklenti de "post" ve listede ondan sonra, böylece
@@ -133,7 +133,7 @@ const staticPagesWithoutPwa: Plugin = {
   transformIndexHtml: {
     order: "post",
     handler(html, ctx) {
-      if (!ctx.path.startsWith("/privacy/")) return html;
+      if (!staticPagePaths.some((pattern) => pattern.test(ctx.path))) return html;
       return html.replace(/<link rel="manifest"[^>]*>/, "");
     },
   },
@@ -143,13 +143,15 @@ export default defineConfig(({ command }) => ({
   plugins: [react(), pwa, staticPagesWithoutPwa],
   build: {
     rollupOptions: {
-      // Çok sayfalı: uygulama ve iki statik gizlilik sayfası. Gizlilik
-      // sayfaları JS içermez; Vite yalnızca CSS'lerini (uygulamayla ortak
+      // Çok sayfalı: uygulama, statik gizlilik ve koşullar sayfaları.
+      // Statik sayfalar JS içermez; Vite yalnızca CSS'lerini (uygulamayla ortak
       // font ve token'lar) özetli adla /assets'e koyar.
       input: {
         main: fileURLToPath(new URL("./index.html", import.meta.url)),
         privacy: fileURLToPath(new URL("./privacy/index.html", import.meta.url)),
         privacyEn: fileURLToPath(new URL("./privacy/en/index.html", import.meta.url)),
+        terms: fileURLToPath(new URL("./terms/index.html", import.meta.url)),
+        termsEn: fileURLToPath(new URL("./terms/en/index.html", import.meta.url)),
       },
       output: {
         chunkFileNames: (chunk) =>

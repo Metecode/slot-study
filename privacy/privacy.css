@@ -1,5 +1,5 @@
 /*
-  Gizlilik sayfaları (TR ve EN). Uygulamanın gövde CSS'i olduğu gibi
+  Gizlilik ve kullanım koşulları sayfaları (TR ve EN). Uygulamanın gövde CSS'i olduğu gibi
   alınır: fontlar, token'lar, --sans/--mono ve safe-area değişkenleri tek
   kaynakta kalır. Vite bu dosyayı ve fontları uygulamayla ortak, özetli
   adlarla /assets'e koyar. Burada yalnızca okuma sayfasının düzeni var.

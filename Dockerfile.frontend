@@ -19,6 +19,7 @@ COPY build-info/commitLabel.ts build-info/
 COPY public public
 COPY src src
 COPY privacy privacy
+COPY terms terms
 # Lisanslar paneli kök LICENSE'ı pakete gömüyor (src/content/licenses.ts).
 COPY LICENSE ./
 
