@@ -46,6 +46,15 @@ export const BAND_LOCK_MS = 450;
 export const QUESTION_ENTER_MS = 250;
 export const QUESTION_ENTER_OFFSET_PX = 8;
 
+/**
+ * Değerlendirmeden sonra panelin ekranda kaldığı süre: kullanıcı neye
+ * bastığını ve "Kaydedildi" satırını okusun. Kayıt bunu beklemez.
+ */
+export const RATING_HOLD_MS = 400;
+
+/** Sahneden çıkan ekranın sönmesi; tokens.css'teki --dur-base ile aynı olmalı. */
+export const STAGE_EXIT_MS = 240;
+
 /** Kısa modda ses sürelerinin çarpanı. */
 export const SHORT_SOUND_SCALE = 0.6;
 

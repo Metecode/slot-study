@@ -313,6 +313,27 @@ describe("RATE", () => {
     expect(next.phase).toBe("idle");
   });
 
+  it("hemen ardından gelen SPIN kaydı korur, ikinci RATE deneme eklemez", () => {
+    const rated = makeState({
+      phase: "evaluated",
+      activeCategories: ["sql"],
+      current: makeQuestion("q1"),
+      evaluation: makeEvaluation(),
+    });
+    const questions = [makeQuestion("q1"), makeQuestion("q2")];
+
+    const next = [
+      { type: "RATE", rating: 2, answer: "cevabım", now: NOW } as const,
+      { type: "RATE", rating: 0, answer: "cevabım", now: NOW } as const,
+      { type: "SPIN", questions, now: NOW, rng: firstPick } as const,
+      { type: "RATE", rating: 0, answer: "cevabım", now: NOW } as const,
+    ].reduce(sessionReducer, rated);
+
+    expect(next.phase).toBe("spinning");
+    expect(next.current?.id).toBe("q2");
+    expect(next.progress.q1.attempts.map((attempt) => attempt.selfRating)).toEqual([2]);
+  });
+
   it("ilk kez cevaplanan soru için ilerleme kaydı açar", () => {
     const state = makeState({
       phase: "evaluated",
