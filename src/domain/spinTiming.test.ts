@@ -38,16 +38,16 @@ describe("spinPlanFor — mod başına süreler", () => {
     expect(spinPlanFor("short", 1)).toEqual(spinPlanFor("full", 1));
   });
 
-  it("Kısa: sonraki çekişler tamın %30-40'ı, makara yine döner", () => {
+  it("Kısa: sonraki çekişler tamın %20-30'u, makara yine döner", () => {
     const full = spinPlanFor("full", 1);
     for (const index of [2, 3, 100]) {
       const plan = spinPlanFor("short", index);
-      expect(plan.left).toEqual({ durationMs: 560, fillRows: 7 });
-      expect(plan.right).toEqual({ durationMs: 780, fillRows: 10 });
+      expect(plan.left).toEqual({ durationMs: 340, fillRows: 4 });
+      expect(plan.right).toEqual({ durationMs: 560, fillRows: 7 });
       for (const reel of [plan.left, plan.right]) {
         const ratio = reel.durationMs / (reel === plan.left ? full.left : full.right).durationMs;
-        expect(ratio).toBeGreaterThanOrEqual(0.3);
-        expect(ratio).toBeLessThanOrEqual(0.4);
+        expect(ratio).toBeGreaterThanOrEqual(0.2);
+        expect(ratio).toBeLessThanOrEqual(0.3);
         expect(reel.fillRows).toBeGreaterThan(0);
       }
       expect(plan.leverPullMs).toBe(Math.round(165 * SHORT_LEVER_SCALE));

@@ -19,8 +19,18 @@
 import { chromium } from "playwright-core";
 import { createServer } from "vite";
 
+import { REEL_TIMING } from "../src/domain/motion.ts";
+
 const WIDE = { width: 1280, height: 800 };
 const NARROW = { width: 360, height: 780 };
+
+/** Ölçülen duruş, beklenenden en fazla bu kadar geç olabilir (birkaç kare). */
+const STOP_TOLERANCE_MS = 80;
+
+/** Modun beklenen duruşları: [kategori, konu] ms. */
+function expectedStops({ durationMs, staggerMs }) {
+  return [durationMs, durationMs + staggerMs];
+}
 
 /*
   Sayfada çalışır. Her tambur için: ödeme çizgisinin dikey ortasına en
@@ -150,7 +160,8 @@ function startTrace() {
 const answerBox = (page) => page.getByRole("textbox", { name: "Cevabın" });
 
 /** Bir dönüşü izler; presses > 1 ise kola art arda basılır. Sorunları döndürür. */
-async function traceSpin(page, { animated, presses }) {
+async function traceSpin(page, { timing, presses }) {
+  const animated = timing !== null;
   const before = await page.evaluate(() =>
     [...document.querySelectorAll('[data-rows] [class*="strip"]')].map((strip) => {
       const faces = [...strip.children].slice(-3);
@@ -199,7 +210,13 @@ async function traceSpin(page, { animated, presses }) {
     }
     return Math.round(spin[stopAt].now - spin[0].now);
   });
-  if (animated && stops[1] <= stops[0]) problems.push(`konu kategoriden önce durdu (${stops.join("/")} ms)`);
+  if (timing) {
+    const expected = expectedStops(timing);
+    // Duruş bir sonraki karede görülür; erken durmanın payı bir kare.
+    if (stops.some((ms, i) => ms < expected[i] - 17 || ms > expected[i] + STOP_TOLERANCE_MS)) {
+      problems.push(`duruş ${stops.join(" / ")} ms, beklenen ${expected.join(" / ")} ms`);
+    }
+  }
   return { problems, stops };
 }
 
@@ -210,9 +227,10 @@ async function closeTurn(page) {
   await waitSettled(page);
 }
 
-async function checkMode(page, label, { animated }) {
+/** timing: motion.ts'teki mod süreleri; makaranın oynamaması gerekiyorsa null. */
+async function checkMode(page, label, timing) {
   for (const presses of [1, 1, 8]) {
-    const { problems, stops } = await traceSpin(page, { animated, presses });
+    const { problems, stops } = await traceSpin(page, { timing, presses });
     const name = `${label}${presses > 1 ? `, ${presses} hızlı basma` : ""}`;
     if (problems.length > 0) {
       failures += 1;
@@ -280,9 +298,9 @@ async function main() {
     console.log("Animasyon modları (kategori / konu duruşu)");
     await page.setViewportSize(WIDE);
     await page.getByRole("button", { name: "Ayarlar" }).first().click();
-    for (const [mode, animated] of [["Tam", true], ["Kısa", true], ["Kapalı", false]]) {
+    for (const [mode, timing] of [["Tam", REEL_TIMING.full], ["Kısa", REEL_TIMING.short], ["Kapalı", null]]) {
       await page.getByRole("radio", { name: mode }).click();
-      await checkMode(page, mode, { animated });
+      await checkMode(page, mode, timing);
     }
     await context.close();
 
@@ -292,7 +310,7 @@ async function main() {
     const reducedPage = await reduced.newPage();
     await reducedPage.goto(url);
     await reducedPage.getByRole("button", { name: "Kolu çek" }).waitFor();
-    await checkMode(reducedPage, "Hareket azaltma", { animated: false });
+    await checkMode(reducedPage, "Hareket azaltma", null);
     await reduced.close();
   } finally {
     await browser.close();

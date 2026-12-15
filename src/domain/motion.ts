@@ -12,7 +12,7 @@
  */
 export const REEL_TIMING = {
   full: { durationMs: 1600, staggerMs: 600, categoryFillRows: 20, topicFillRows: 27 },
-  short: { durationMs: 560, staggerMs: 220, categoryFillRows: 7, topicFillRows: 10 },
+  short: { durationMs: 340, staggerMs: 220, categoryFillRows: 4, topicFillRows: 7 },
 } as const;
 
 /** Makaranın biçimi: hedefi ne kadar aşacağı ve aşmaya ayrılan süre payı. */

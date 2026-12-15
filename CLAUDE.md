@@ -107,7 +107,7 @@ shadcn/ui bileşenleri ihtiyaç oldukça tek tek eklenir, toplu kurulmaz.
 - **Sayılar tek yerde:** `domain/motion.ts` (süre, dolgu, kademe, aşma,
   bulanıklık, tık aralığı). `spinTiming.ts`'te yalnızca mod mantığı:
   `spinPlanFor(mod, oturumdaki sıra)`. Tam 1600/2200 ms (kategori/konu,
-  20/27 dolgu satırı), Kısa 560/780 ms (7/10), kol ve ses ×0.6. Kısa'da
+  20/27 dolgu satırı), Kısa 340/560 ms (4/7), kol ve ses ×0.6. Kısa'da
   oturumun (sayfa/uygulama açılışı, `spinKey === 1`) ilk çekişi tam.
   Kapalı: tamburlar anında, kol oynamaz, kol sesi/titreşimi ve tıklar
   yok. Bileşenler sabit tutmaz, hareket azaltmayı kendileri okumaz.
