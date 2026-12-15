@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { TICK_MIN_GAP_MS } from "../domain/motion";
 
-const synth = vi.hoisted(() => ({ playTick: vi.fn(), playSpin: vi.fn(), playStop: vi.fn() }));
+const synth = vi.hoisted(() => ({ playTick: vi.fn(), playSpin: vi.fn(), playStop: vi.fn(), playDue: vi.fn() }));
 vi.mock("./sounds", () => synth);
 
 let now = 0;
@@ -37,5 +37,12 @@ describe("machineSound", () => {
     machineSound.stop(1, 0.6);
     expect(synth.playSpin).toHaveBeenCalledWith(0.6);
     expect(synth.playStop).toHaveBeenCalledWith(0.6);
+  });
+
+  it("tekrar sesi duruş sesinden ayrıdır", async () => {
+    const { machineSound } = await import("./machineSound");
+    machineSound.due();
+    expect(synth.playDue).toHaveBeenCalledTimes(1);
+    expect(synth.playStop).not.toHaveBeenCalled();
   });
 });

@@ -1,9 +1,11 @@
+import { DUE_SOUND } from "../domain/motion";
 import { getRunningGraph } from "./audioContext";
 
 /* ------------------------------------------------------------------ */
 /* Makine sesleri — sentez, dosya yok                                  */
 /*                                                                     */
 /* Mekanik alet sesi, kasino değil: melodi, zil, kazanma müziği yok.   */
+/* Tek istisna playDue: tekrar zamanı gelmiş soruyu bildiren iki nota.  */
 /* Her ses kısa bir zarf: hızlı atak, üstel sönüm. Üstel rampa sıfıra  */
 /* inemediği için hedef SILENCE; ardından kaynak durdurulur.           */
 /* ------------------------------------------------------------------ */
@@ -104,6 +106,18 @@ export function playTick(): void {
     q: 2.5,
     peak: 0.5,
     decay: 0.015,
+  });
+}
+
+/** Gelen soru tekrar zamanı gelmiş bir soru: iki kısa nota (domain/motion.ts DUE_SOUND). */
+export function playDue(): void {
+  const graph = getRunningGraph();
+  if (!graph) return;
+  const t = graph.context.currentTime;
+  const { notesHz, gapMs, decayMs, peak } = DUE_SOUND;
+
+  notesHz.forEach((frequency, i) => {
+    thump(graph, { start: t + (i * gapMs) / 1000, from: frequency, to: frequency, peak, decay: decayMs / 1000 });
   });
 }
 

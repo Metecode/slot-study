@@ -42,5 +42,9 @@ export function useMachineSound(enabled: boolean): MachineSoundControls {
     if (enabledRef.current) machineSound.stop(reelIndex, scale);
   }, []);
 
-  return { unlock, tick, spin, stop };
+  const due = useCallback(() => {
+    if (enabledRef.current) machineSound.due();
+  }, []);
+
+  return { unlock, tick, spin, stop, due };
 }

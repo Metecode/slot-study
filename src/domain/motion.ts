@@ -56,6 +56,16 @@ export const TICK_MIN_GAP_MS = 38;
  */
 export const RESULT_FEEDBACK_GAP_MS = 80;
 
+/**
+ * Tekrar sesi ve titreşimi son duruştan bu kadar sonra gelir. Aynı anda
+ * gelse native'de duruş darbesi bildirim darbesine karışırdı.
+ * RESULT_FEEDBACK_GAP_MS'ten uzun kalmalı.
+ */
+export const DUE_FEEDBACK_DELAY_MS = 120;
+
+/** Tekrar sesi: iki kısa nota. */
+export const DUE_SOUND = { notesHz: [1319, 1760], gapMs: 130, decayMs: 400, peak: 0.2 } as const;
+
 /** Web'de titreşim darbeleri (navigator.vibrate): süre ya da [darbe, ara, darbe]. */
 export const WEB_VIBRATION_MS: Record<"light" | "medium" | "notification", number | number[]> = {
   light: 8,

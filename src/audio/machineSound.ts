@@ -1,5 +1,5 @@
 import { shouldPlayTick } from "./reelTicks";
-import { playSpin, playStop, playTick } from "./sounds";
+import { playDue, playSpin, playStop, playTick } from "./sounds";
 
 /* ------------------------------------------------------------------ */
 /* Makine sesi — uygulamanın gördüğü arayüz                             */
@@ -20,6 +20,8 @@ export type MachineSound = {
   spin: (scale?: number) => void;
   /** Bir makara durdu. */
   stop: (reelIndex: ReelIndex, scale?: number) => void;
+  /** Gelen soru tekrar zamanı gelmiş bir soru. */
+  due: () => void;
 };
 
 /** Son tık zamanı (ms); makaralar paylaşır. */
@@ -35,4 +37,5 @@ export const machineSound: MachineSound = {
   spin: playSpin,
   // Bugünkü sentez iki makarada aynı sesi veriyor; sıra, ses seti için taşınıyor.
   stop: (_reelIndex, scale) => playStop(scale),
+  due: playDue,
 };
