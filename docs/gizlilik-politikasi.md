@@ -10,7 +10,7 @@
 
 # Slot — Gizlilik Politikası
 
-Son güncelleme: 17 Kasım 2026
+Son güncelleme: 15 Aralık 2026
 
 Bu politika, Slot'un (slot.meteucar.com ve Slot mobil uygulaması) hangi verileri işlediğini, neden işlediğini ve bu verilerle ilgili haklarını açıklar.
 
@@ -58,7 +58,8 @@ Slot'un nasıl kullanıldığını anlamak için (kaç kişinin uygulamaya geri 
 Giriş şu an yalnızca web sürümünde sunuluyor. Giriş yaptığında GitHub'dan yalnızca herkese açık profil bilgilerini okuma izni (`read:user`) isteriz ve şunları saklarız:
 
 - GitHub kullanıcı kimliğin (sayısal) ve kullanıcı adın,
-- hesabının Slot'ta oluşturulma zamanı.
+- hesabının Slot'ta oluşturulma zamanı,
+- hesabını oluştururken kabul ettiğin Kullanım Koşulları'nın sürümü ve kabul zamanı.
 
 E-posta adresini, adını ya da profil fotoğrafını saklamayız. GitHub'ın bize verdiği erişim anahtarı yalnızca giriş sırasında kullanılır ve giriş tamamlanınca silinir.
 
@@ -142,7 +143,7 @@ Bu politikayı güncellersek sayfanın başındaki tarihi değiştiririz. Öneml
 
 # Slot — Privacy Policy
 
-Last updated: 17 November 2026
+Last updated: 15 December 2026
 
 This policy explains what data Slot (slot.meteucar.com and the Slot mobile app) processes, why, and what your rights are.
 
@@ -190,7 +191,8 @@ To understand how Slot is used (how many people come back, whether reviews get c
 Sign-in is currently offered only in the web version. When you sign in, we request permission to read your public profile only (`read:user`) and store:
 
 - your GitHub user ID (numeric) and username,
-- the time your Slot account was created.
+- the time your Slot account was created,
+- the version of the Terms of Use you accepted when creating your account, and when you accepted it.
 
 We do not store your email address, name or profile picture. The access token GitHub gives us is used only during sign-in and is deleted once sign-in completes.
 
