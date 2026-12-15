@@ -1,3 +1,5 @@
+import { NOISE_BUFFER_MS } from "../domain/motion";
+
 /* ------------------------------------------------------------------ */
 /* AudioContext — tembel, tek örnek, sessizce devre dışı kalabilir      */
 /*                                                                     */
@@ -11,16 +13,8 @@
 /* yüzden her kullanıcı hareketinde durum yeniden kontrol edilir.       */
 /* ------------------------------------------------------------------ */
 
-/**
- * Genel ses seviyesi. Alet sesi arka planda kalsın ama duyulsun: 0.25'te
- * kısa tıklar dizüstü hoparlörlerinde kayboluyordu.
- */
-const MASTER_GAIN = 0.5;
-
-type AudioGraph = {
+export type AudioGraph = {
   context: AudioContext;
-  /** Bütün sesler buraya bağlanır; seviye tek yerden ayarlanır. */
-  master: GainNode;
   /** Gürültü tabanlı sesler için bir kez üretilen beyaz gürültü. */
   noise: AudioBuffer;
 };
@@ -43,12 +37,7 @@ function createGraph(): AudioGraph | null {
   try {
     const context = new AudioContext();
 
-    const master = context.createGain();
-    master.gain.value = MASTER_GAIN;
-    master.connect(context.destination);
-
-    // 0.25 sn yeter: en uzun gürültü sesi (başlangıç) bunun yarısı kadar.
-    const length = Math.floor(context.sampleRate * 0.25);
+    const length = Math.floor((context.sampleRate * NOISE_BUFFER_MS) / 1000);
     const noise = context.createBuffer(1, length, context.sampleRate);
     const data = noise.getChannelData(0);
     for (let i = 0; i < length; i++) data[i] = Math.random() * 2 - 1;
@@ -59,7 +48,7 @@ function createGraph(): AudioGraph | null {
       });
     }
 
-    return { context, master, noise };
+    return { context, noise };
   } catch (error) {
     // Eski tarayıcı, kapatılmış Web Audio, sınırlı ortam: ses yok, uygulama var.
     // Kalıcı olarak vazgeçilmez; bir sonraki harekette yeniden denenir.

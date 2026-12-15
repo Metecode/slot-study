@@ -20,14 +20,15 @@ import { chromium } from "playwright-core";
 import { createServer } from "vite";
 
 import { spinButton, waitSpinReady } from "./lib/spinButton.mjs";
-import { BAND_LOCK_MS, DUE_SOUND, QUESTION_ENTER_MS, WEB_VIBRATION_MS } from "../src/domain/motion.ts";
+import { BAND_LOCK_MS, DUE_SOUND, QUESTION_ENTER_MS, STOP_SOUND, WEB_VIBRATION_MS } from "../src/domain/motion.ts";
 
 /** Verilirse tekrar ve yeni soru ekranlarının görüntüsü buraya yazılır. */
 const SHOTS_DIR = process.env.SHOTS_DIR;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-/** Duruş sesinin gövdesi (audio/sounds.ts playStop). */
-const STOP_HZ = 120;
+/** Duruş sesinin gövdesi, sırayla kategori ve konu. */
+const STOP_HZ = STOP_SOUND.map((stop) => stop.body.hz);
+const DUE_HZ = DUE_SOUND.map((tone) => tone.hz);
 const REVIEW_TEXT = "Tekrar · 2. kutu";
 const ACCENT = "rgb(34, 211, 238)";
 
@@ -43,6 +44,14 @@ const answerBox = (page) => page.getByRole("textbox", { name: "Cevabın" });
 
 /** Sayfada, uygulamadan önce çalışır: notaları, titreşimleri ve animasyonları kaydeder. */
 function recordFeedback() {
+  window.__audioNodes = 0;
+  for (const name of ["createGain", "createBufferSource", "createOscillator", "createBiquadFilter", "createBuffer"]) {
+    const create = BaseAudioContext.prototype[name];
+    BaseAudioContext.prototype[name] = function (...args) {
+      window.__audioNodes += 1;
+      return create.apply(this, args);
+    };
+  }
   window.__log = { notes: [], pulses: [], animations: [] };
   navigator.vibrate = (pattern) => window.__log.pulses.push(pattern) > 0;
   const start = OscillatorNode.prototype.start;
@@ -138,8 +147,8 @@ async function spin(page) {
     atStart,
     settled: await bandColors(page),
     reviewText: await page.getByText(/^Tekrar · \d\. kutu$/).allTextContents(),
-    stops: log.notes.filter((hz) => hz === STOP_HZ).length,
-    due: log.notes.filter((hz) => DUE_SOUND.notesHz.includes(hz)),
+    stops: log.notes.filter((hz) => STOP_HZ.includes(hz)),
+    due: log.notes.filter((hz) => DUE_HZ.includes(hz)),
     pulses: log.pulses,
     locks: log.animations.filter((a) => a.name.includes("band-lock")),
     cards: log.animations.filter((a) => a.name.includes("question-in")),
@@ -167,19 +176,19 @@ async function shoot(page, name) {
 }
 
 /**
- * stops: ayrı duyulan duruş; aynı anda duran makaralar bir kez çalar.
+ * stops: ayrı duyulan duruşların gövdesi; aynı anda duran makaralar bir kez çalar.
  * locks: yanıp normale dönen bant yarısı.
  */
 async function checkTurns(page, label, { stops, locks, start, slide }) {
   const { light, medium, notification } = WEB_VIBRATION_MS;
-  const stopPulses = [...(start ? [medium] : []), ...Array(stops).fill(light)];
+  const stopPulses = [...(start ? [medium] : []), ...Array(stops.length).fill(light)];
   const cards = slide ? [QUESTION_ENTER_MS] : [];
 
   const review = await spin(page);
   await shoot(page, `${label}-tekrar`);
   check(`${label}, tekrar: bant cyan kalır`, review.settled.every((c) => c === ACCENT), review.settled.join());
   check(`${label}, tekrar: kartta kutusu yazar`, same(review.reviewText, [REVIEW_TEXT]), review.reviewText.join());
-  check(`${label}, tekrar: ${stops} duruş ve iki nota`, review.stops === stops && same(review.due, [...DUE_SOUND.notesHz]), JSON.stringify(review));
+  check(`${label}, tekrar: ${stops.length} duruş ve iki zil`, same(review.stops, stops) && same(review.due, DUE_HZ), JSON.stringify(review));
   check(`${label}, tekrar: bildirim titreşimi en son`, same(review.pulses, [...stopPulses, notification]), JSON.stringify(review.pulses));
   check(`${label}: ${locks} bant geçişi`, same(review.locks.map((a) => a.ms), Array(locks).fill(BAND_LOCK_MS)), JSON.stringify(review.locks));
   check(`${label}: kart ${slide ? "kayarak" : "anında"} gelir`, same(review.cards.map((a) => a.ms), cards), JSON.stringify(review.cards));
@@ -193,7 +202,7 @@ async function checkTurns(page, label, { stops, locks, start, slide }) {
   check(`${label}, yeni soru: tekrar durumu çevirince temizlenir`, fresh.atStart.every((c) => c !== ACCENT), fresh.atStart.join());
   check(`${label}, yeni soru: bant normale döner`, fresh.settled.every((c) => c !== ACCENT), fresh.settled.join());
   check(`${label}, yeni soru: tekrar metni, sesi, titreşimi yok`, fresh.reviewText.length + fresh.due.length === 0 && same(fresh.pulses, stopPulses), JSON.stringify(fresh));
-  check(`${label}, yeni soru: ${stops} duruş`, fresh.stops === stops, String(fresh.stops));
+  check(`${label}, yeni soru: ${stops.length} duruş`, same(fresh.stops, stops), fresh.stops.join());
 }
 
 async function run(browser, url, title, options, expected) {
@@ -207,7 +216,8 @@ async function checkMuted(browser, url) {
   console.log("Ses ve titreşim kapalı");
   const page = await openSeeded(browser, url, { mode: "off", settings: { soundEnabled: false, hapticsEnabled: false } });
   const review = await spin(page);
-  check("tekrarda bile ses ve titreşim yok", review.stops + review.due.length + review.pulses.length === 0, JSON.stringify(review));
+  check("tekrarda bile ses ve titreşim yok", review.stops.length + review.due.length + review.pulses.length === 0, JSON.stringify(review));
+  check("hiçbir ses node'u oluşmaz", (await page.evaluate(() => window.__audioNodes)) === 0);
   check("bant ve metin yine görünür", review.settled.every((c) => c === ACCENT) && same(review.reviewText, [REVIEW_TEXT]));
   await page.context().close();
 }
@@ -240,15 +250,16 @@ async function main() {
   }
 
   const moving = { start: true, slide: true };
-  const still = { start: false, slide: false, stops: 1, locks: 0 };
+  const [category, topic] = STOP_HZ;
+  const still = { start: false, slide: false, stops: [category], locks: 0 };
   try {
-    await run(browser, url, "Tam", { mode: "full" }, { ...moving, stops: 2, locks: 2 });
-    await run(browser, url, "Kısa", { mode: "short" }, { ...moving, stops: 2, locks: 2 });
+    await run(browser, url, "Tam", { mode: "full" }, { ...moving, stops: [category, topic], locks: 2 });
+    await run(browser, url, "Kısa", { mode: "short" }, { ...moving, stops: [category, topic], locks: 2 });
     await run(browser, url, "Kapalı", { mode: "off" }, still);
     await run(browser, url, "Hareket azaltma", { reducedMotion: "reduce" }, still);
     // Açık seçim makarayı döndürür; CSS hareketleri sistem tercihine bağlı kalır.
-    await run(browser, url, "Hareket azaltma + Tam", { mode: "full", reducedMotion: "reduce" }, { start: true, slide: false, stops: 2, locks: 0 });
-    await run(browser, url, "Tek kategori", { mode: "short", category: "docker" }, { ...moving, stops: 1, locks: 1 });
+    await run(browser, url, "Hareket azaltma + Tam", { mode: "full", reducedMotion: "reduce" }, { start: true, slide: false, stops: [category, topic], locks: 0 });
+    await run(browser, url, "Tek kategori", { mode: "short", category: "docker" }, { ...moving, stops: [topic], locks: 1 });
     await checkMuted(browser, url);
     await checkFilter(browser, url);
   } finally {

@@ -70,12 +70,76 @@ export const RESULT_FEEDBACK_GAP_MS = 80;
  */
 export const DUE_FEEDBACK_DELAY_MS = 120;
 
-/** Tekrar sesi: iki kısa nota. */
-export const DUE_SOUND = { notesHz: [1319, 1760], gapMs: 130, decayMs: 400, peak: 0.2 } as const;
-
 /** Web'de titreşim darbeleri (navigator.vibrate): süre ya da [darbe, ara, darbe]. */
 export const WEB_VIBRATION_MS: Record<"light" | "medium" | "notification", number | number[]> = {
   light: 8,
   medium: 15,
   notification: [12, 60, 12],
 };
+
+/* ------------------------------------------------------------------ */
+/* Ses seti (Mekanik) — sentez audio/sounds.ts'te                       */
+/* ------------------------------------------------------------------ */
+
+/** Filtrelenmiş beyaz gürültü; frekans her çalımda minHz–maxHz arasından rastgele. */
+export type NoiseSpec = {
+  filter: "bandpass" | "lowpass";
+  minHz: number;
+  maxHz: number;
+  q: number;
+  gain: number;
+  durationMs: number;
+};
+
+/** Sinüs; toHz varsa süresi içinde oraya üstel kayar. */
+export type ToneSpec = {
+  hz: number;
+  toHz?: number;
+  gain: number;
+  durationMs: number;
+  delayMs?: number;
+};
+
+/** Üstel sönümün indiği seviye; duyulmaz ama sıfır değil. */
+export const SOUND_SILENCE = 0.0001;
+
+/** Kaynak, zarfı bittikten bu kadar sonra durdurulur. */
+export const SOUND_TAIL_MS = 20;
+
+/** Bir kez üretilen beyaz gürültünün uzunluğu; en uzun gürültü sesinin on katı. */
+export const NOISE_BUFFER_MS = 500;
+
+/** Satır tıkı. */
+export const TICK_SOUND: NoiseSpec = { filter: "bandpass", minHz: 2400, maxHz: 3400, q: 6, gain: 0.9, durationMs: 16 };
+
+/** Dönüş başlangıcı: kısa bir bırakma sesi. */
+export const SPIN_SOUND: NoiseSpec = { filter: "bandpass", minHz: 1600, maxHz: 1600, q: 1, gain: 0.35, durationMs: 40 };
+
+type StopSpec = { contact: NoiseSpec; body: ToneSpec };
+
+function stopSpec({ contactHz, bodyHz }: { contactHz: number; bodyHz: number }): StopSpec {
+  return {
+    contact: { filter: "lowpass", minHz: contactHz, maxHz: contactHz, q: 1, gain: 0.55, durationMs: 50 },
+    body: { hz: bodyHz, toHz: 55, gain: 0.35, durationMs: 130 },
+  };
+}
+
+/** Duruş, sırayla kategori ve konu makarası: boğuk temas ve düşen gövde. */
+export const STOP_SOUND: readonly [StopSpec, StopSpec] = [
+  stopSpec({ contactHz: 850, bodyHz: 115 }),
+  stopSpec({ contactHz: 1200, bodyHz: 150 }),
+];
+
+/** Üst ses temelin dörtte biri seviyesinde ve %35'i uzunluğunda: 0.07 → 0.0175, 800 → 280 ms. */
+function bellSpec({ hz, delayMs, durationMs }: { hz: number; delayMs: number; durationMs: number }): ToneSpec[] {
+  return [
+    { hz, gain: 0.07, durationMs, delayMs },
+    { hz: hz * 2.76, gain: 0.0175, durationMs: durationMs * 0.35, delayMs },
+  ];
+}
+
+/** Tekrar sesi: iki küçük zil, her biri temel ses ve daha kısa üst sesi (f × 2.76). */
+export const DUE_SOUND: readonly ToneSpec[] = [
+  ...bellSpec({ hz: 1319, delayMs: 0, durationMs: 800 }),
+  ...bellSpec({ hz: 1760, delayMs: 130, durationMs: 900 }),
+];

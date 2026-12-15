@@ -35,7 +35,6 @@ export const machineSound: MachineSound = {
     playTick();
   },
   spin: playSpin,
-  // Bugünkü sentez iki makarada aynı sesi veriyor; sıra, ses seti için taşınıyor.
-  stop: (_reelIndex, scale) => playStop(scale),
+  stop: playStop,
   due: playDue,
 };

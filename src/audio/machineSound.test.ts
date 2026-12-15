@@ -31,12 +31,12 @@ describe("machineSound", () => {
     expect(synth.playTick).toHaveBeenCalledTimes(2);
   });
 
-  it("dönüş ve duruş süre çarpanını sentezleyiciye iletir", async () => {
+  it("dönüş ve duruş makara sırasını ve süre çarpanını sentezleyiciye iletir", async () => {
     const { machineSound } = await import("./machineSound");
     machineSound.spin(0.6);
     machineSound.stop(1, 0.6);
     expect(synth.playSpin).toHaveBeenCalledWith(0.6);
-    expect(synth.playStop).toHaveBeenCalledWith(0.6);
+    expect(synth.playStop).toHaveBeenCalledWith(1, 0.6);
   });
 
   it("tekrar sesi duruş sesinden ayrıdır", async () => {
