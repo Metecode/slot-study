@@ -6,6 +6,9 @@
 /* Gerçek tarayıcıda viewport değiştirilir (1280 → 360 → 1280, dönüş    */
 /* sırasında da) ve her adımda iki tamburun ödeme çizgisindeki satırı   */
 /* ölçülür: kazanan (.mid) satır çizginin üstünde ve pencere dolu mu.   */
+/* Ardından her animasyon modunda dönüş kare kare izlenir: ilk kare     */
+/* ekrandakiyle aynı mı, makaralar sırayla mı duruyor, bulanıklık       */
+/* duruşta kalkıyor mu, kola art arda basmak dönüşü bozuyor mu.         */
 /* jsdom yerleşim hesaplamadığı için Vitest'te yapılamıyor; öteleme     */
 /* hesabının birim testi src/components/drumStrip.test.ts.              */
 /* Sorun varsa çıkış kodu 1.                                            */
@@ -42,7 +45,8 @@ function measureReels() {
       const d = Math.abs((r.top + r.bottom) / 2 - lineCenter);
       if (d < Math.abs((rects[nearest].top + rects[nearest].bottom) / 2 - lineCenter)) nearest = i;
     });
-    const winner = faces.findIndex((face) => face.className.includes("mid"));
+    // Şeridin başında önceki duruşun orta satırı da .mid; kazanan sonuncusu.
+    const winner = faces.findLastIndex((face) => face.className.includes("mid"));
     const offset = Math.abs((rects[nearest].top + rects[nearest].bottom) / 2 - lineCenter);
 
     return {
@@ -56,8 +60,29 @@ function measureReels() {
   });
 }
 
-/** Tamburların durmasını bekler: koşan animasyon kalmasın. */
+/*
+  Tamburların durmasını bekler. Makara requestAnimationFrame ile döndüğü
+  için getAnimations() onu görmez: şerit ötelemesi 5 kare üst üste aynı
+  kalmalı. Kolun inişi sırasında şerit henüz durur; pull() dönüşün
+  başlamasını kendisi bekler.
+*/
 async function waitSettled(page) {
+  await page.evaluate(
+    () =>
+      new Promise((resolve) => {
+        const read = () => [...document.querySelectorAll('[class*="strip"]')].map((s) => s.style.transform).join();
+        let last = read();
+        let same = 0;
+        const step = () => {
+          const now = read();
+          same = now === last ? same + 1 : 0;
+          last = now;
+          if (same >= 5) resolve();
+          else requestAnimationFrame(step);
+        };
+        requestAnimationFrame(step);
+      }),
+  );
   await page.waitForFunction(() =>
     document.getAnimations().every((a) => a.playState !== "running" || a.effect?.getTiming().iterations === Infinity),
   );
@@ -90,6 +115,113 @@ async function pull(page) {
   await page.waitForFunction(() => !document.querySelector('button[aria-label="Kolu çek"]')?.disabled);
   await lever.focus();
   await page.keyboard.press("Enter");
+}
+
+/* ------------------------------------------------------------------ */
+/* Dönüş izleme                                                        */
+/* ------------------------------------------------------------------ */
+
+/** Sayfada çalışır: her karede iki şeridin görünen satırlarını ve filtresini kaydeder. */
+function startTrace() {
+  const trace = [];
+  window.__reelTrace = trace;
+  const step = (now) => {
+    if (window.__reelTrace !== trace) return;
+    trace.push({
+      now,
+      reels: [...document.querySelectorAll('[data-rows] [class*="strip"]')].map((strip) => {
+        const faces = [...strip.children];
+        const shift = Number(/-?[\d.]+(?=%)/.exec(strip.style.transform)?.[0] ?? 0);
+        const rows = (-shift / 100) * faces.length;
+        const top = Math.round(rows);
+        return {
+          rows,
+          end: faces.length - 3,
+          visible: faces.slice(top, top + 3).map((face) => face.textContent).join(" | "),
+          blurred: strip.parentElement.style.filter !== "",
+        };
+      }),
+    });
+    requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+
+const answerBox = (page) => page.getByRole("textbox", { name: "Cevabın" });
+
+/** Bir dönüşü izler; presses > 1 ise kola art arda basılır. Sorunları döndürür. */
+async function traceSpin(page, { animated, presses }) {
+  const before = await page.evaluate(() =>
+    [...document.querySelectorAll('[data-rows] [class*="strip"]')].map((strip) => {
+      const faces = [...strip.children].slice(-3);
+      return faces.map((face) => face.textContent).join(" | ");
+    }),
+  );
+  await page.evaluate(startTrace);
+  await pull(page);
+  for (let i = 1; i < presses; i += 1) {
+    await page.keyboard.press(i % 2 ? "Enter" : "Space");
+    await page.waitForTimeout(15);
+  }
+  await answerBox(page).waitFor({ timeout: 6000 });
+  await waitSettled(page);
+  const trace = await page.evaluate(() => {
+    const done = window.__reelTrace;
+    window.__reelTrace = null;
+    return done;
+  });
+
+  const problems = [];
+  const stops = [0, 1].map((i) => {
+    const side = i === 0 ? "sol" : "sağ";
+    const frames = trace.map((t) => ({ now: t.now, ...t.reels[i] }));
+    const startAt = frames.findIndex((f) => f.rows < f.end - 0.5);
+    if (frames.at(-1).blurred) problems.push(`${side}: duruşta filtre kaldı`);
+    if (!animated) {
+      if (startAt >= 0) problems.push(`${side}: Kapalı modda makara oynadı`);
+      return 0;
+    }
+    if (startAt < 0) {
+      problems.push(`${side}: makara dönmedi`);
+      return 0;
+    }
+    const spin = frames.slice(startAt);
+    if (spin[0].rows > 0.01 || spin[0].visible !== before[i]) {
+      problems.push(`${side}: ilk kare "${spin[0].visible}" (${spin[0].rows.toFixed(2)}), önce "${before[i]}"`);
+    }
+    // Geri oturma 0.38 satır; daha büyük bir geri gidiş yeniden başlamış demektir.
+    if (spin.some((f, k) => k > 0 && f.rows < spin[k - 1].rows - 0.5)) problems.push(`${side}: dönüş ortasında başa sardı`);
+    // Yüzde yuvarlanarak okunuyor; 0.001 satır duruş sayılır.
+    const stopAt = spin.findLastIndex((f) => Math.abs(f.rows - f.end) > 1e-3) + 1;
+    if (stopAt >= spin.length) {
+      problems.push(`${side}: hedefte durmadı`);
+      return 0;
+    }
+    return Math.round(spin[stopAt].now - spin[0].now);
+  });
+  if (animated && stops[1] <= stops[0]) problems.push(`konu kategoriden önce durdu (${stops.join("/")} ms)`);
+  return { problems, stops };
+}
+
+/** Turu kapatır; kol yeniden çekilebilir olur. */
+async function closeTurn(page) {
+  await page.getByRole("button", { name: "Pas geç" }).click();
+  await page.getByRole("button", { name: "Biliyordum" }).click();
+  await waitSettled(page);
+}
+
+async function checkMode(page, label, { animated }) {
+  for (const presses of [1, 1, 8]) {
+    const { problems, stops } = await traceSpin(page, { animated, presses });
+    const name = `${label}${presses > 1 ? `, ${presses} hızlı basma` : ""}`;
+    if (problems.length > 0) {
+      failures += 1;
+      console.log(`  ✗ ${name}`);
+      for (const problem of problems) console.log(`      ${problem}`);
+    }
+    await check(page, `${name}: ${stops.join(" / ")} ms`);
+    await closeTurn(page);
+  }
 }
 
 async function main() {
@@ -134,7 +266,7 @@ async function main() {
     ]) {
       await page.setViewportSize(from);
       await pull(page);
-      // Normal dönüş 1300-1600 ms; ortasında değiştir.
+      // İlk çekiş tam: 1600 / 2200 ms (domain/motion.ts); ortasında değiştir.
       await page.waitForTimeout(500);
       await page.setViewportSize(to);
       await waitSettled(page);
@@ -144,7 +276,24 @@ async function main() {
       await page.getByRole("button", { name: "Kolu çek" }).waitFor();
       await waitSettled(page);
     }
+
+    console.log("Animasyon modları (kategori / konu duruşu)");
+    await page.setViewportSize(WIDE);
+    await page.getByRole("button", { name: "Ayarlar" }).first().click();
+    for (const [mode, animated] of [["Tam", true], ["Kısa", true], ["Kapalı", false]]) {
+      await page.getByRole("radio", { name: mode }).click();
+      await checkMode(page, mode, { animated });
+    }
     await context.close();
+
+    // Seçim yapılmamışken sistem tercihi Kapalı'ya düşürür.
+    const reduced = await browser.newContext({ viewport: NARROW, serviceWorkers: "block", reducedMotion: "reduce" });
+    await reduced.route("**/api/**", (route) => route.fulfill({ status: 401, contentType: "application/json", body: "{}" }));
+    const reducedPage = await reduced.newPage();
+    await reducedPage.goto(url);
+    await reducedPage.getByRole("button", { name: "Kolu çek" }).waitFor();
+    await checkMode(reducedPage, "Hareket azaltma", { animated: false });
+    await reduced.close();
   } finally {
     await browser.close();
     await server.close();
