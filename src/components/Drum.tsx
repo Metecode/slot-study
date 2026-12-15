@@ -20,8 +20,7 @@ import type { ReelSpin } from "./reelSpin";
 /* Hareket requestAnimationFrame ile (reelSpin.ts); burası konumu      */
 /* şeride yazar.                                                       */
 /*                                                                     */
-/* Silindir hissi perspektiften değil, .window::after'daki üst-alt     */
-/* karartma gradyanından geliyor.                                      */
+/* Üst ve alt satırın sönmesi makinenin maskesinden geliyor.            */
 /* ------------------------------------------------------------------ */
 
 export type DrumHandle = {

@@ -1,7 +1,7 @@
 import styles from "./SoundToggle.module.css";
 
 /* ------------------------------------------------------------------ */
-/* Ses düğmesi — makinenin sağ üst köşesi                              */
+/* Ses düğmesi — makaranın altındaki ipucu satırının sağı              */
 /*                                                                     */
 /* aria-pressed ile bir aç/kapa düğmesi; etiket sabit ("Makine sesi"), */
 /* durum aria-pressed'den okunur. Etiket duruma göre değişseydi ekran  */

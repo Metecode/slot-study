@@ -5,7 +5,7 @@
 /*                                                                     */
 /* Üretim derlemesi önizleme sunucusunda, Android'deymiş gibi açılır    */
 /* (Play'deki sürüm o; bkz. NATIVE_PLATFORM) ve gerçek akış oynatılır:  */
-/* kol çekilir, cevap yazılır, değerlendirme gelir. Görüntü 360×640 CSS */
+/* çevrilir, cevap yazılır, değerlendirme gelir. Görüntü 360×640 CSS    */
 /* pikseli, 3x yoğunluk. Arayüz ya da logo değiştiğinde yeniden          */
 /* çalıştırılır; çıktılar design/store/screenshots/ altına.             */
 /*                                                                     */

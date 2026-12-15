@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { RESULT_FEEDBACK_GAP_MS, SHORT_LEVER_SCALE, SHORT_SOUND_SCALE } from "./motion";
+import { RESULT_FEEDBACK_GAP_MS, SHORT_SOUND_SCALE } from "./motion";
 import { resolveAnimationMode, spinPlanFor } from "./spinTiming";
 
 describe("resolveAnimationMode", () => {
@@ -27,10 +27,8 @@ describe("spinPlanFor — mod başına süreler", () => {
       const plan = spinPlanFor("full", index);
       expect(plan.left).toEqual({ durationMs: 1600, fillRows: 20 });
       expect(plan.right).toEqual({ durationMs: 2200, fillRows: 27 });
-      expect(plan.leverPullMs).toBe(165);
-      expect(plan.leverRecoverMs).toBe(430);
       expect(plan.soundScale).toBe(1);
-      expect(plan).toMatchObject({ reelsAnimated: true, leverAnimated: true, leverFeedback: true, ticks: true });
+      expect(plan).toMatchObject({ reelsAnimated: true, startFeedback: true, ticks: true });
     }
   });
 
@@ -50,10 +48,8 @@ describe("spinPlanFor — mod başına süreler", () => {
         expect(ratio).toBeLessThanOrEqual(0.3);
         expect(reel.fillRows).toBeGreaterThan(0);
       }
-      expect(plan.leverPullMs).toBe(Math.round(165 * SHORT_LEVER_SCALE));
-      expect(plan.leverRecoverMs).toBe(Math.round(430 * SHORT_LEVER_SCALE));
       expect(plan.soundScale).toBe(SHORT_SOUND_SCALE);
-      expect(plan).toMatchObject({ reelsAnimated: true, leverAnimated: true, leverFeedback: true, ticks: true });
+      expect(plan).toMatchObject({ reelsAnimated: true, startFeedback: true, ticks: true });
     }
   });
 
@@ -70,14 +66,12 @@ describe("spinPlanFor — mod başına süreler", () => {
     }
   });
 
-  it("Kapalı: süre yok, kol sesi/titreşimi ve tıklar yok", () => {
+  it("Kapalı: süre yok, başlangıç sesi/titreşimi ve tıklar yok", () => {
     for (const index of [1, 2]) {
       const plan = spinPlanFor("off", index);
       expect(plan.left.durationMs).toBe(0);
       expect(plan.right.durationMs).toBe(0);
-      expect(plan.leverPullMs).toBe(0);
-      expect(plan.leverRecoverMs).toBe(0);
-      expect(plan).toMatchObject({ reelsAnimated: false, leverAnimated: false, leverFeedback: false, ticks: false });
+      expect(plan).toMatchObject({ reelsAnimated: false, startFeedback: false, ticks: false });
     }
   });
 });

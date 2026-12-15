@@ -28,12 +28,7 @@ export const REEL_BLUR_MAX_PX = 9;
 export const REEL_BLUR_PER_FRAME = 0.2;
 export const REEL_BLUR_FRAME_MS = 1000 / 60;
 
-/** Kolun inişi ve yerine dönüşü (Tam). */
-export const LEVER_PULL_MS = 165;
-export const LEVER_RECOVER_MS = 430;
-
-/** Kısa modda kol ve ses sürelerinin çarpanı. */
-export const SHORT_LEVER_SCALE = 0.6;
+/** Kısa modda ses sürelerinin çarpanı. */
 export const SHORT_SOUND_SCALE = 0.6;
 
 /**

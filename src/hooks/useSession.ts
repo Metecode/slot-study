@@ -50,7 +50,7 @@ export function useSession(store: Store) {
     [activeCategories],
   );
 
-  function pull() {
+  function spin() {
     dispatch({ type: "SPIN", questions: QUESTIONS, now: new Date(), rng: Math.random });
   }
 
@@ -101,7 +101,7 @@ export function useSession(store: Store) {
     canSpin,
     activeQuestionCount,
     applySync,
-    pull,
+    spin,
     settle,
     submit,
     pass,

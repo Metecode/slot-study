@@ -3,13 +3,11 @@ import type { CSSProperties } from "react";
 
 import { Drum } from "./Drum";
 import type { DrumHandle } from "./Drum";
-import { Lever } from "./Lever";
 import { ARROW, SYMBOL_EDGE } from "./logoGeometry";
 import { PaylineArrow } from "./PaylineArrow";
 import { reelLabel } from "./reelLabel";
 import { SkipLayer } from "./SkipLayer";
-import { SoundHint } from "./SoundHint";
-import { SoundToggle } from "./SoundToggle";
+import { SpinControls } from "./SpinControls";
 import { useSpinFeedback } from "../hooks/useSpinFeedback";
 import { CATEGORY_LABELS } from "../content/labels";
 import type { AnimationMode } from "../domain/progress";
@@ -20,14 +18,14 @@ import type { ReelColumn, ReelLayout } from "../domain/reels";
 import styles from "./Machine.module.css";
 
 /* ------------------------------------------------------------------ */
-/* Makine — kasa, iki tambur ve kolu birleştirir.                      */
+/* Makine — iki tambur, ödeme çizgisi ve altındaki kontroller.         */
 /* Reducer'a bağlanmaz: prop alır, olay yayar.                         */
 /* ------------------------------------------------------------------ */
 
 /**
  * Hiç kategori seçili değilken tamburda duran yer tutucu. Boş dize
  * bırakılınca yuva "yüklenmeyi bekliyor" gibi görünüyordu; çizgi,
- * gösterilecek bir şey olmadığını söylüyor. Kolun neden kapalı olduğunu
+ * gösterilecek bir şey olmadığını söylüyor. Çevir'in neden kapalı olduğunu
  * makinenin altındaki ipucu anlatıyor.
  */
 const EMPTY_FACE = "—";
@@ -53,17 +51,17 @@ export type MachineProps = {
   /** Her artışında yeni bir dönüş tetiklenir. */
   spinKey: number;
   spinning: boolean;
-  /** false ise kol devre dışı. */
+  /** false ise Çevir devre dışı. */
   canSpin: boolean;
   /** Etkin animasyon modu (domain/spinTiming.ts). */
   animationMode: AnimationMode;
   /** Makine sesi açık mı; varsayılan açık, tercih settings'te. */
   soundEnabled: boolean;
-  /** Makinenin köşesindeki hoparlör düğmesi; ayarlar anahtarı ayrı yoldan gelir. */
+  /** Makaranın altındaki hoparlör düğmesi; ayarlar anahtarı ayrı yoldan gelir. */
   onSoundChange: (enabled: boolean) => void;
   /** iOS sessiz anahtar ipucu: 0 hiç, her artış ipucunu yeniden gösterir. */
   soundHintKey: number;
-  onPull: () => void;
+  onSpin: () => void;
   onSettle: () => void;
 };
 
@@ -131,7 +129,7 @@ export function Machine({
   soundEnabled,
   onSoundChange,
   soundHintKey,
-  onPull,
+  onSpin,
   onSettle,
 }: MachineProps) {
   const feedback = useSpinFeedback(soundEnabled);
@@ -139,11 +137,11 @@ export function Machine({
   /*
     Süreler ve geri bildirimler moddan ve çekişin oturumdaki sırasından
     (domain/spinTiming.ts). spinKey oturumda kaç dönüş başladığını sayıyor:
-    tamburlar şu anki dönüşü (spinKey), kol ise bir sonrakini (spinKey + 1)
-    oynatır. Kısa modda oturumun ilk çekişi tam.
+    tamburlar şu anki dönüşü (spinKey), başlangıç sesi ise bir sonrakini
+    (spinKey + 1) oynatır. Kısa modda oturumun ilk çekişi tam.
   */
   const plan = spinPlanFor(animationMode, spinKey);
-  const leverPlan = spinPlanFor(animationMode, spinKey + 1);
+  const nextPlan = spinPlanFor(animationMode, spinKey + 1);
   // Dinleyen yoksa Drum şeridi hiç izlemiyor; ses kapalıyken kare başı iş yok.
   const onRowPass = feedback.rowPass(plan);
 
@@ -218,6 +216,16 @@ export function Machine({
     onSettle();
   }, [spinKey, settleOwner, spinning, onSettle]);
 
+  /*
+    Tıklamanın içinde, beklemeden: ses context'i ancak bir kullanıcı
+    hareketinin içinde açılabiliyor.
+  */
+  function startSpin() {
+    feedback.unlock();
+    feedback.spinStarted(nextPlan);
+    onSpin();
+  }
+
   /** Çalışan dönüşü sona atar; tamburlar yine birer kez oturur, sonuç aynı. */
   function finishSpin() {
     leftDrumRef.current?.finish();
@@ -226,7 +234,7 @@ export function Machine({
 
   /*
     Animasyonu atlamanın klavye yolu. Dokunma ve fare için ekranı kaplayan
-    katman var (SkipLayer); kol dönüş boyunca disabled olduğu için odak
+    katman var (SkipLayer); Çevir dönüş boyunca disabled olduğu için odak
     gövdeye düşüyor ve klavyedeki kullanıcının atlayacak bir hedefi
     kalmıyordu. Dinleyici yalnızca dönüş sürerken bağlanır.
   */
@@ -262,115 +270,83 @@ export function Machine({
   }
 
   return (
-    <div className={styles.stage}>
+    <div className={styles.root}>
       {/* Dönüş sürerken ekrana dokunmak atlar; Kapalı modda dönüş zaten anında. */}
       {spinning && plan.reelsAnimated && <SkipLayer onSkip={finishSpin} />}
-      <div className={styles.machine}>
-        <div className={styles.contact} aria-hidden="true" />
+      {/* Hangi tamburun ne gösterdiği belirsizdi; iki sütuna eşlenen etiket. */}
+      <div className={styles.reelLabels} aria-hidden="true">
+        <span className={styles.reelLabel}>KATEGORİ</span>
+        <span className={styles.reelLabel}>KONU</span>
+      </div>
 
-        <div className={styles.reelsColumn}>
-          {/* Hangi tamburun ne gösterdiği belirsizdi; iki sütuna eşlenen etiket. */}
-          <div className={styles.reelLabels} aria-hidden="true">
-            <span className={styles.reelLabel}>KATEGORİ</span>
-            <span className={styles.reelLabel}>KONU</span>
-          </div>
-
-          <div
-            className={styles.bay}
-            style={PAYLINE_ARROW_VARS}
-            data-rows={bayRows}
-          >
-            <div ref={leftSlotRef} className={`${styles.drumSlot} ${styles.drumSlotLeft}`}>
-              <Drum
-                ref={leftDrumRef}
-                labels={leftFaces}
-                targetIndex={WINNING_FACE}
-                spinKey={spinKey}
-                durationMs={plan.left.durationMs}
-                fillRows={plan.left.fillRows}
-                frozenLabel={frozenLeft}
-                onRowPass={onRowPass}
-                onSettle={() => {
-                  feedback.reelStopped(plan, 0);
-                  bumpTick(leftSlotRef.current);
-                  if (settleOwner === "left") onSettle();
-                }}
-              />
-            </div>
-            <div ref={rightSlotRef} className={`${styles.drumSlot} ${styles.drumSlotRight}`}>
-              <Drum
-                ref={rightDrumRef}
-                labels={rightFaces}
-                targetIndex={WINNING_FACE}
-                spinKey={spinKey}
-                durationMs={plan.right.durationMs}
-                fillRows={plan.right.fillRows}
-                frozenLabel={frozenRight}
-                onRowPass={onRowPass}
-                onSettle={() => {
-                  feedback.reelStopped(plan, 1);
-                  bumpTick(rightSlotRef.current);
-                  if (settleOwner === "right") onSettle();
-                }}
-              />
-            </div>
-
-            {/* Yalnızca duruşta görünür; oklar CSS geçişiyle dışarıdan içeri kayar. */}
-            <div
-              className={
-                paylineSettled ? `${styles.payline} ${styles.paylineSettled}` : styles.payline
-              }
-              aria-hidden="true"
-            >
-              <span className={styles.paylineFill} />
-              <PaylineArrow
-                side="left"
-                className={`${styles.paylineArrow} ${styles.paylineArrowLeft}`}
-              />
-              <PaylineArrow
-                side="right"
-                className={`${styles.paylineArrow} ${styles.paylineArrowRight}`}
-              />
-            </div>
-          </div>
+      <div
+        className={styles.bay}
+        style={PAYLINE_ARROW_VARS}
+        data-rows={bayRows}
+      >
+        <div ref={leftSlotRef} className={`${styles.drumSlot} ${styles.drumSlotLeft}`}>
+          <Drum
+            ref={leftDrumRef}
+            labels={leftFaces}
+            targetIndex={WINNING_FACE}
+            spinKey={spinKey}
+            durationMs={plan.left.durationMs}
+            fillRows={plan.left.fillRows}
+            frozenLabel={frozenLeft}
+            onRowPass={onRowPass}
+            onSettle={() => {
+              feedback.reelStopped(plan, 0);
+              bumpTick(leftSlotRef.current);
+              if (settleOwner === "left") onSettle();
+            }}
+          />
+        </div>
+        <div ref={rightSlotRef} className={`${styles.drumSlot} ${styles.drumSlotRight}`}>
+          <Drum
+            ref={rightDrumRef}
+            labels={rightFaces}
+            targetIndex={WINNING_FACE}
+            spinKey={spinKey}
+            durationMs={plan.right.durationMs}
+            fillRows={plan.right.fillRows}
+            frozenLabel={frozenRight}
+            onRowPass={onRowPass}
+            onSettle={() => {
+              feedback.reelStopped(plan, 1);
+              bumpTick(rightSlotRef.current);
+              if (settleOwner === "right") onSettle();
+            }}
+          />
         </div>
 
-        <div className={styles.leverColumn}>
-          <div className={styles.soundToggle}>
-            <SoundToggle enabled={soundEnabled} onChange={onSoundChange} />
-            {/* Canlı bölge hep yerinde; ipucu ses kapanınca hemen kalkar. */}
-            <div role="status">
-              {soundEnabled && soundHintKey > 0 && <SoundHint key={soundHintKey} />}
-            </div>
-          </div>
-
-          {/*
-            Ses context'i ancak bir kullanıcı hareketinin içinde açılabiliyor.
-            Lever onPull'u kol animasyonu bitince rAF içinden çağırıyor; o an
-            artık hareket sayılmıyor. Kilit bu yüzden kola dokunulduğu anda
-            (pointerup, keydown) sarmalayıcıda açılır, Lever'ın sözleşmesi aynı kalır.
-            touchend ek güvence: eski iOS WebKit pointerup'ı her zaman kullanıcı
-            hareketi saymıyor; iki kez çağrılması zararsız.
-          */}
-          <div
-            className={styles.leverSlot}
-            onPointerUpCapture={feedback.unlock}
-            onTouchEndCapture={feedback.unlock}
-            onKeyDownCapture={feedback.unlock}
-          >
-            <Lever
-              disabled={spinning || !canSpin}
-              animated={leverPlan.leverAnimated}
-              pullMs={leverPlan.leverPullMs}
-              recoverMs={leverPlan.leverRecoverMs}
-              onPull={() => {
-                feedback.leverPulled(leverPlan);
-                onPull();
-              }}
-            />
-          </div>
+        {/* Yalnızca duruşta görünür; oklar CSS geçişiyle dışarıdan içeri kayar. */}
+        <div
+          className={
+            paylineSettled ? `${styles.payline} ${styles.paylineSettled}` : styles.payline
+          }
+          aria-hidden="true"
+        >
+          <span className={styles.paylineFill} />
+          <PaylineArrow
+            side="left"
+            className={`${styles.paylineArrow} ${styles.paylineArrowLeft}`}
+          />
+          <PaylineArrow
+            side="right"
+            className={`${styles.paylineArrow} ${styles.paylineArrowRight}`}
+          />
         </div>
       </div>
+
+      <SpinControls
+        spinning={spinning}
+        canSpin={canSpin}
+        primary={question === null}
+        soundEnabled={soundEnabled}
+        onSoundChange={onSoundChange}
+        soundHintKey={soundHintKey}
+        onSpin={startSpin}
+      />
     </div>
   );
 }

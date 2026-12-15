@@ -129,7 +129,7 @@
   color: var(--warn);
 }
 
-/* Accent yalnızca kol topuzunda, anahtarda, birincil düğmede ve ödeme
+/* Accent yalnızca anahtarda, birincil düğmede ve ödeme
    çizgisinde; ipucu nötr kalır. */
 .hint {
   margin: 0;

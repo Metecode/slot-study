@@ -2,7 +2,7 @@
 /* AudioContext — tembel, tek örnek, sessizce devre dışı kalabilir      */
 /*                                                                     */
 /* Tarayıcılar sesi ancak bir kullanıcı hareketinden sonra açıyor;      */
-/* context o hareketin içinde (kol çekme, ses düğmesi) oluşturulur ve   */
+/* context o hareketin içinde (Çevir, ses düğmesi) oluşturulur ve       */
 /* iOS Safari için resume() de aynı olayın içinde çağrılır. Olay        */
 /* dışında oluşturulan context "suspended" kalır ve hiç ses çıkmaz.     */
 /*                                                                     */
@@ -27,7 +27,7 @@ type AudioGraph = {
 
 let graph: AudioGraph | null = null;
 /**
- * Sonuçlanmamış resume() sözü. O arada çalınan ses (kol sesi ilk
+ * Sonuçlanmamış resume() sözü. O arada çalınan ses (başlangıç sesi ilk
  * çekişte tam bu aralığa düşüyor) context açılınca birkaç ms geç çalar;
  * atmaktansa geç çalmak iyi. Boolean yerine söz: üst üste iki resume()
  * olduğunda ilkinin bitişi ikincisini "bitti" diye işaretlemesin.
@@ -47,7 +47,7 @@ function createGraph(): AudioGraph | null {
     master.gain.value = MASTER_GAIN;
     master.connect(context.destination);
 
-    // 0.25 sn yeter: en uzun gürültü sesi (kol) bunun yarısı kadar.
+    // 0.25 sn yeter: en uzun gürültü sesi (başlangıç) bunun yarısı kadar.
     const length = Math.floor(context.sampleRate * 0.25);
     const noise = context.createBuffer(1, length, context.sampleRate);
     const data = noise.getChannelData(0);
@@ -119,7 +119,7 @@ export function ensureAudioReady(): void {
  * sürdürüldüğü anda birikmiş seslerin hepsi birden çalardı; bu yüzden
  * askıdayken yalnızca bir resume() sürüyorsa kabul edilir. iOS'un
  * "interrupted" durumu da askı sayılır: yalnızca "suspended"a bakılsaydı
- * arka plandan dönüşteki ilk kol sesi atılırdı.
+ * arka plandan dönüşteki ilk başlangıç sesi atılırdı.
  */
 export function getRunningGraph(): AudioGraph | null {
   if (!graph) return null;

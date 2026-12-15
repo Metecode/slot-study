@@ -25,6 +25,7 @@ import { parseArgs } from "node:util";
 import { chromium } from "playwright-core";
 import { createServer } from "vite";
 
+import { spinButton, waitSpinReady } from "./lib/spinButton.mjs";
 import { measureOverflow, measureReelLabels, restoreFonts, scaleFonts } from "./scan-layout-page.mjs";
 
 /*
@@ -45,8 +46,7 @@ const CONFIGS = [
   Yalnızca tambur kontrolünde: iPhone (390), Galaxy A52 (412) ve tablet.
   Bu genişlikler değerlendirme ekranını yeni bir duruma sokmuyor, makarayı
   sokuyor; soru taramasına girselerdi her biri ~2.5 dakika eklerdi.
-  400: kol panelinin büyüdüğü sınır (Machine.module.css), tamburdaki payın
-  en ince olduğu yerlerden biri.
+  400: ikisinin arasında bir ara nokta.
 */
 const REEL_ONLY_CONFIGS = [
   { id: "390@100", width: 390, height: 844, fontScale: 1, mobile: true },
@@ -115,11 +115,9 @@ async function newContext(browser, config) {
 */
 async function openQuestion(page, url, index, total) {
   await page.goto(url);
-  const lever = page.getByRole("button", { name: "Kolu çek" });
-  await lever.waitFor();
-  await page.waitForFunction(() => !document.querySelector('button[aria-label="Kolu çek"]').disabled);
+  await waitSpinReady(page);
   await page.evaluate((value) => (window.__scanRandom = value), (index + 0.5) / total);
-  await lever.focus();
+  await spinButton(page).focus();
   await page.keyboard.press("Enter");
 
   const textarea = page.getByRole("textbox", { name: "Cevabın" });
@@ -201,7 +199,7 @@ async function checkReels(browser, url, configs, labels) {
     const context = await newContext(browser, config);
     const page = await context.newPage();
     await page.goto(url);
-    await page.getByRole("button", { name: "Kolu çek" }).waitFor();
+    await spinButton(page).waitFor();
     if (config.fontScale !== 1) await page.evaluate(scaleFonts, config.fontScale);
     const result = await page.evaluate(measureReelLabels, { ...labels, maxLines: REEL_MAX_LINES });
     await context.close();

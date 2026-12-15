@@ -15,8 +15,8 @@ import type { MachineSound, ReelIndex } from "../audio/machineSound";
 
 export type MachineSoundControls = MachineSound & {
   /**
-   * Kolun kullanıcı hareketinde (pointerup, keydown) çağrılır: context burada
-   * açılır. Ses varsayılan açık olduğu için çoğu kullanıcıda ilk kilit burası.
+   * Çeviren kullanıcı hareketinde (click, keydown, pointerup) çağrılır: context
+   * burada açılır. Ses varsayılan açık olduğu için çoğu kullanıcıda ilk kilit burası.
    */
   unlock: () => void;
 };

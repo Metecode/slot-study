@@ -51,8 +51,8 @@ export function useSettings(initial: Store["settings"]): Settings {
   /*
     Ses açılırken context de açılır: bu fonksiyon tıklamanın içinde
     çalışıyor, yani tarayıcının istediği kullanıcı hareketi tam burada.
-    Açık kayıtla gelen kullanıcıda ilk kol çekişi aynı işi görür.
-    Kol sesi onay olarak çalar: hem "ses açıldı" geri bildirimi (duymayan
+    Açık kayıtla gelen kullanıcıda ilk çevirme aynı işi görür.
+    Başlangıç sesi onay olarak çalar: hem "ses açıldı" geri bildirimi (duymayan
     kullanıcı sorunu hemen fark eder) hem de iOS'ta kilidi en güvenilir
     açan yol — hareketin içinde gerçekten ses çalmak. Tık bunun için fazla
     kısa ve kısıktı.
@@ -65,7 +65,7 @@ export function useSettings(initial: Store["settings"]): Settings {
     setSoundEnabled(enabled);
   }
 
-  // Açılınca bir kez titreşir: ses açılınca kol sesinin çalmasının karşılığı.
+  // Açılınca bir kez titreşir: ses açılınca başlangıç sesinin çalmasının karşılığı.
   function changeHaptics(enabled: boolean) {
     if (enabled) haptics.switchedOn();
     setHapticsEnabled(enabled);

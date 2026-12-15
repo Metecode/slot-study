@@ -72,7 +72,7 @@
 }
 
 /*
-  Seçilen düğme dolar; kol CHOICE_HOLD_MS sonra çekilir. Geçiş süresi
+  Seçilen düğme dolar; tur CHOICE_HOLD_MS sonra kapanır. Geçiş süresi
   yukarıdaki transition'dan geliyor, anında atlamıyor.
 */
 .ratingButton[data-chosen="true"] {

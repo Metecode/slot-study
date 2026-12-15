@@ -1,10 +1,4 @@
-import {
-  LEVER_PULL_MS,
-  LEVER_RECOVER_MS,
-  REEL_TIMING,
-  SHORT_LEVER_SCALE,
-  SHORT_SOUND_SCALE,
-} from "./motion";
+import { REEL_TIMING, SHORT_SOUND_SCALE } from "./motion";
 import type { AnimationMode } from "./progress";
 
 /* ------------------------------------------------------------------ */
@@ -25,10 +19,6 @@ export type SpinTiming = {
   left: ReelTiming;
   /** Sağ tambur ikinci durur ve turu açar. */
   right: ReelTiming;
-  /** Kolun inişi. */
-  leverPullMs: number;
-  /** Kolun yerine dönüşü. */
-  leverRecoverMs: number;
   /** Ses zarflarının süre çarpanı (sounds.ts); 1 = tam. */
   soundScale: number;
 };
@@ -45,8 +35,6 @@ function reelTimings(kind: keyof typeof REEL_TIMING): Pick<SpinTiming, "left" | 
 /** Tam animasyon: makinenin asıl hissi. */
 export const FULL_SPIN_TIMING: SpinTiming = {
   ...reelTimings("full"),
-  leverPullMs: LEVER_PULL_MS,
-  leverRecoverMs: LEVER_RECOVER_MS,
   soundScale: 1,
 };
 
@@ -58,10 +46,8 @@ export const FULL_SPIN_TIMING: SpinTiming = {
 export type SpinPlan = SpinTiming & {
   /** false: tamburlar sonuca anında gelir (yalnızca oturma tıkı). */
   reelsAnimated: boolean;
-  /** false: kol oynamaz, çekiliş hemen bildirilir. */
-  leverAnimated: boolean;
-  /** Kol sesi ve kol titreşimi. */
-  leverFeedback: boolean;
+  /** Başlangıç sesi ve titreşimi. */
+  startFeedback: boolean;
   /** Dönüş sırasındaki satır tıkları. */
   ticks: boolean;
 };
@@ -69,19 +55,15 @@ export type SpinPlan = SpinTiming & {
 const FULL_PLAN: SpinPlan = {
   ...FULL_SPIN_TIMING,
   reelsAnimated: true,
-  leverAnimated: true,
-  leverFeedback: true,
+  startFeedback: true,
   ticks: true,
 };
 
 const SHORT_PLAN: SpinPlan = {
   ...reelTimings("short"),
-  leverPullMs: Math.round(FULL_SPIN_TIMING.leverPullMs * SHORT_LEVER_SCALE),
-  leverRecoverMs: Math.round(FULL_SPIN_TIMING.leverRecoverMs * SHORT_LEVER_SCALE),
   soundScale: SHORT_SOUND_SCALE,
   reelsAnimated: true,
-  leverAnimated: true,
-  leverFeedback: true,
+  startFeedback: true,
   ticks: true,
 };
 
@@ -89,12 +71,9 @@ const SHORT_PLAN: SpinPlan = {
 const OFF_PLAN: SpinPlan = {
   left: { durationMs: 0, fillRows: 0 },
   right: { durationMs: 0, fillRows: 0 },
-  leverPullMs: 0,
-  leverRecoverMs: 0,
   soundScale: 1,
   reelsAnimated: false,
-  leverAnimated: false,
-  leverFeedback: false,
+  startFeedback: false,
   ticks: false,
 };
 

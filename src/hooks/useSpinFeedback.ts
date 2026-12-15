@@ -11,16 +11,16 @@ import { useMachineSound } from "./useMachineSound";
 /* Dönüşün sesi ve titreşimi — moda göre, tek kapıdan                   */
 /*                                                                     */
 /* Hangi geri bildirimin çalacağını plan söyler (domain/spinTiming.ts): */
-/* Kapalı modda kol sesi, kol titreşimi ve tıklar yok. Sonuç (duruş)     */
+/* Kapalı modda başlangıç sesi, titreşimi ve tıklar yok. Sonuç (duruş)  */
 /* sesi ve titreşimi her modda var ama kapıdan geçer: iki tambur aynı    */
 /* anda durduğunda (atlama, Kapalı) bir kez çalar.                      */
 /* ------------------------------------------------------------------ */
 
 export type SpinFeedback = {
-  /** Kolun kullanıcı hareketinde: ses context'i burada açılır. */
+  /** Çeviren kullanıcı hareketinin içinde: ses context'i burada açılır. */
   unlock: () => void;
   /** Çekiliş bildirildi. */
-  leverPulled: (plan: SpinPlan) => void;
+  spinStarted: (plan: SpinPlan) => void;
   /** Satır tıkı; dinleyici yoksa undefined (Drum şeridi hiç izlemez). */
   rowPass: (plan: SpinPlan) => (() => void) | undefined;
   /** Bir tambur durdu. */
@@ -34,9 +34,9 @@ export function useSpinFeedback(soundEnabled: boolean): SpinFeedback {
 
   return {
     unlock: sound.unlock,
-    leverPulled(plan) {
-      if (!plan.leverFeedback) return;
-      // Ses ve titreşim aynı anda: kol çekişinin tek anı burası.
+    spinStarted(plan) {
+      if (!plan.startFeedback) return;
+      // Ses ve titreşim aynı anda: dönüşün başladığı tek an burası.
       sound.spin(plan.soundScale);
       haptics.spinStart();
     },

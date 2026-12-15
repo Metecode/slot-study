@@ -1,122 +1,47 @@
 /*
-  Kasa, iki tamburu tutan gömme yuva ve kolu birleştiren dış kabuk.
-  3B yerleşim burada; renkler tokens.css'ten gelir.
+  Makine: sütun etiketleri, iki tamburluk pencere, altında kontroller.
+  Kasa ve çerçeve yok; makara doğrudan sayfa zemininde durur, üst ve alt
+  kenarı maskeyle söner. Renkler tokens.css'ten gelir.
 
-  Bileşenin kendi yazdığı değişkenler (token'lardan seyreltilmiş gölgeler):
-    --contact-shadow  zemindeki temas gölgesi
-    --well-shadow     gömme yuvaların iç gölgesi
+  3B dönüşüm yok: WebKit'te preserve-3d'li bir ata, overflow:hidden'lı
+  torununu tamamen görünmez kılıyordu (gerçek cihazda doğrulandı).
 */
 
-.stage {
-  --contact-shadow: color-mix(in srgb, var(--bg) 60%, transparent);
-  --well-shadow: color-mix(in srgb, var(--bg) 70%, transparent);
-
+.root {
   width: 100%;
-  /* Sonuç ekranı sütunu genişlediğinde kasa onunla birlikte esnemesin:
-     makine dar sütunun ölçüsünde tasarlandı, gerilince oranları bozuluyor. */
+  /* Sonuç ekranı sütunu genişlediğinde makine onunla birlikte esnemesin. */
   max-width: var(--shell-narrow);
-  /* Kasanın perspective + preserve-3d + rotateX tilt'i bilerek yok:
-     WebKit'te preserve-3d'li bir ata, overflow:hidden'lı bir torunu
-     (tamburun .window'u) tamamen görünmez kılıyordu — gerçek cihazda
-     doğrulandı. Tambur artık hiç 3B kullanmasa da bu atanın içindeydi,
-     bu yüzden onun da düzleşmesi gerekti. Kasa artık düz görünüyor;
-     üst yüzey katlaması (::before, rotateX(90deg)) da bu yüzden
-     kenardan bakılınca görünmez bir çizgiye iniyor.
-  */
-  padding: var(--space-2) var(--space-1);
-}
-
-.machine {
-  position: relative;
-  display: flex;
-  align-items: stretch;
-  gap: var(--space-4);
-  padding: var(--space-4);
-  border-radius: 8px;
-  background: linear-gradient(to bottom, var(--surface-raised), var(--surface));
-  border: 1px solid var(--line);
-}
-
-/* Üst yüzey: gövdeden 90 derece katlanarak ışığı en çok alan düzlemi oluşturur. */
-.machine::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 30px;
-  transform-origin: 50% 0;
-  transform: rotateX(90deg);
-  background: linear-gradient(
-    to bottom,
-    color-mix(in srgb, var(--surface-raised) 80%, var(--text) 20%),
-    var(--surface-raised)
-  );
-  border-radius: 8px 8px 0 0;
-}
-
-/* Zemindeki bulanık temas gölgesi; kasanın altına doğru iter. */
-.contact {
-  position: absolute;
-  left: 8%;
-  right: 8%;
-  bottom: -14px;
-  height: 22px;
-  transform: translateZ(-40px);
-  background: var(--contact-shadow);
-  filter: blur(9px);
-  border-radius: 50%;
 }
 
 /*
-  Tek bir yuva: iki tambur bitişik durur, aralarındaki 1px'lik boşluktan
-  yuvanın zemini ayırıcı çizgi olarak görünür. Yuvarlaklık burada,
-  tamburlarda değil.
+  İki tambur yan yana, ödeme çizgisi üstlerinde. Maske pencereye takılır,
+  tambura değil: tamburun bulanıklık filtresi kendi katmanında kalır. Orta
+  satır (%33-67) bütünüyle opak; bant ve oklar sönmez.
 */
 .bay {
-  --bay-pad: 1px;
-
   position: relative;
   min-width: 0;
   display: flex;
-  /* Boşluk ölçeğinin dışında ve bilerek: bu bir boşluk değil, iki
-     tamburun arasından görünen ayırıcı çizgi. */
-  gap: 1px;
-  padding: var(--bay-pad);
-  border-radius: 8px;
   overflow: hidden;
-  background: var(--line);
+  -webkit-mask-image: linear-gradient(transparent, #000 30%, #000 70%, transparent);
+  mask-image: linear-gradient(transparent, #000 30%, #000 70%, transparent);
+}
+
+/* İki tambur da donmuşsa tek satır var; sönecek komşu yok. */
+.bay[data-rows="1"] {
+  -webkit-mask-image: none;
+  mask-image: none;
 }
 
 /*
-  Gömme his: karartma tamburların üstüne düşer, yoksa altında kalırdı.
-  Üst-alt gölgeye ek olarak yan duvarlar; yuva kenarlarından
-  aydınlanmamalı, tamburlar içeride oturmalı.
-*/
-.bay::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 3;
-  pointer-events: none;
-  border-radius: inherit;
-  background: linear-gradient(to right, var(--well), transparent 10px),
-    linear-gradient(to left, var(--well), transparent 10px);
-  box-shadow: inset 0 3px 8px var(--well-shadow);
-}
-
-/*
-  Tamburun yuvadaki yeri. Donmuş tambur tek satıra indiği için yuva
-  zemini onun üstünde ve altında görünür kalır: yuvanın içi boş
-  görünmeli, satır gibi değil. Dikey ortalama, tek satırın ödeme
-  çizgisiyle aynı hizada durmasını sağlıyor.
+  Tamburun penceredeki yeri. Donmuş tambur tek satıra iner; dikey
+  ortalama onu ödeme çizgisiyle aynı hizada tutar.
 */
 .drumSlot {
   flex: 1;
   min-width: 0;
   display: flex;
   align-items: center;
-  background: var(--well);
 }
 
 /*
@@ -132,26 +57,20 @@
   --face-pad-end: calc(var(--payline-arrow-w) + var(--space-1));
 }
 
-/* Etiket satırı + yuva dikey olarak burada birlikte durur; .machine'in
-   yatay sıralamasında bay'in eski yerini bu sütun alır. */
-.reelsColumn {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  /*
-    Dikeyde ortalanır: iki tambur da donduğunda yuva tek satıra iniyor
-    ama kasanın boyu kol panelinden geliyor. Ortalanmazsa yuva tepeye
-    yapışıp altında bir sebebi olmayan boşluk bırakıyor.
-  */
-  justify-content: center;
+/* İki tamburun arasındaki çizgi; kenarlık değil: genişlikten pay almasın.
+   Tambura takılmaz: oturma tıkı tamburu kaydırınca çizgi yerinde kalsın. */
+.bay::before {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  left: 50%;
+  width: 1px;
+  background: var(--line);
 }
 
 /* Sütun etiketleri: hangi tamburun ne gösterdiği artık belirsiz kalmaz. */
 .reelLabels {
   display: flex;
-  /* .bay ile aynı ayırıcı: etiketler tamburların tam üstüne düşsün. */
-  gap: 1px;
   margin-bottom: var(--space-2);
 }
 
@@ -183,15 +102,13 @@
 
 /*
   Orta satırı vurgulayan hat; yalnızca duruşta görünür.
-  Ortalamak yerine yuvanın üstünden tam bir satır aşağı sabitlenir:
-  .bay esnek bir öğe, kol paneli uzarsa yüksekliği büyür ve %50 hizası
-  tamburlarla birlikte kaymaz.
+  Pencerenin üstünden tam bir satır aşağıda.
 */
 .payline {
   position: absolute;
-  left: var(--bay-pad);
-  right: var(--bay-pad);
-  top: calc(var(--bay-pad) + var(--row));
+  left: 0;
+  right: 0;
+  top: var(--row);
   height: var(--row);
   z-index: 2;
   pointer-events: none;
@@ -212,7 +129,7 @@
   overflow: hidden onu tamamen kırpıyordu.
 */
 .bay[data-rows="1"] .payline {
-  top: var(--bay-pad);
+  top: 0;
 }
 
 /* Ödeme çizgisi: accent'in üç sanctioned kullanımından biri. Dolgu
@@ -250,95 +167,14 @@
   transform: translateX(0);
 }
 
-/* Kol paneli: gövdeden öne çıkar. Sayaç penceresi artık TopBar'da;
-   panel tek başına kola kaldığı için biraz genişletildi ve kol
-   dikeyde ortalandı. */
-.leverColumn {
-  position: relative;
-  flex-shrink: 0;
-  width: 7rem;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  padding: var(--space-2);
-  border-radius: 6px;
-  border: 1px solid var(--line);
-  background: linear-gradient(to bottom, var(--surface-raised), var(--surface));
-  transform: translateZ(9px);
-}
-
-.leverSlot {
-  width: 100%;
-}
-
-/*
-  Ses düğmesi makinenin sağ üst köşesinde, kol panelinin içinde: panel
-  translateZ ile öne alınmış, kasaya konan bir düğme onun altında
-  kalırdı. Kol dikeyde ortalandığı için üstte yer boş. Panel kenarından
-  --space-2 içeride: çerçeveye yapışmasın, dokunma alanı (28 + 2×8px)
-  yine panelin içinde kalsın.
-*/
-.soundToggle {
-  position: absolute;
-  top: var(--space-2);
-  right: var(--space-2);
-  line-height: 0;
-}
-
-/*
-  Dar ekranda yatay alan tamburlara açılır. 360'ta kol paneli ve arası
-  makinenin iç genişliğinin %45'ini alıyor, tambur başına yazıya 45 px
-  kalıyordu; kategori ve konu adlarının çoğu kesiliyordu. Sahnenin yan
-  boşluğu kalkar, kasa boşluğu ve kol arası yarıya iner, ok payındaki ek
-  boşluk kalkar (ok yazının ucuna kadar gelir, üstüne binmez).
-*/
+/* Dar ekranda ok payındaki ek boşluk kalkar: ok yazının ucuna kadar gelir, üstüne binmez. */
 @media (max-width: 560px) {
-  .stage {
-    perspective: 1100px;
-    -webkit-perspective: 1100px;
-    padding-inline: 0;
-  }
-
-  .machine {
-    transform: rotateX(5deg);
-    padding: var(--space-2);
-    gap: var(--space-2);
-  }
-
-  .machine::before {
-    height: 20px;
-  }
-
-  /*
-    Panel daralır ama yan iç boşluğu kalktığı için kol küçülmez: 96 px'lik
-    panelde kol bugünkü boyutunda. SVG'nin kendi kenar payı var, kol panel
-    çizgisine yapışmıyor. Genişlik px ile: rem, Android'in yazı boyutu
-    ayarında büyüyüp tamburların yerini yiyordu.
-  */
-  .leverColumn {
-    width: 96px;
-    padding-inline: 0;
-  }
-
   .drumSlotLeft {
     --face-pad-start: var(--payline-arrow-w);
   }
 
   .drumSlotRight {
     --face-pad-end: var(--payline-arrow-w);
-  }
-}
-
-/*
-  400 px'in altında 96 px'lik panel en uzun kelimelere (12 karakter:
-  "Clickjacking", "yapılandırma") yer bırakmıyor. 72 px'lik panelde kol
-  70 px; 360'ta tambur başına yazıya 89.5 px kalıyor, 12 px yazıyla
-  (Drum.module.css) 12 karakter 86.4 px.
-*/
-@media (max-width: 399px) {
-  .leverColumn {
-    width: 72px;
   }
 }
 

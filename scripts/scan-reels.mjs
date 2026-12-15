@@ -8,7 +8,7 @@
 /* ölçülür: kazanan (.mid) satır çizginin üstünde ve pencere dolu mu.   */
 /* Ardından her animasyon modunda dönüş kare kare izlenir: ilk kare     */
 /* ekrandakiyle aynı mı, makaralar sırayla mı duruyor, bulanıklık       */
-/* duruşta kalkıyor mu, kola art arda basmak dönüşü bozuyor mu.         */
+/* duruşta kalkıyor mu, düğmeye art arda basmak dönüşü bozuyor mu.         */
 /* jsdom yerleşim hesaplamadığı için Vitest'te yapılamıyor; öteleme     */
 /* hesabının birim testi src/components/drumStrip.test.ts.              */
 /* Sorun varsa çıkış kodu 1.                                            */
@@ -20,6 +20,7 @@ import { chromium } from "playwright-core";
 import { createServer } from "vite";
 
 import { REEL_TIMING } from "../src/domain/motion.ts";
+import { spinButton, waitSpinReady } from "./lib/spinButton.mjs";
 
 const WIDE = { width: 1280, height: 800 };
 const NARROW = { width: 360, height: 780 };
@@ -73,7 +74,7 @@ function measureReels() {
 /*
   Tamburların durmasını bekler. Makara requestAnimationFrame ile döndüğü
   için getAnimations() onu görmez: şerit ötelemesi 5 kare üst üste aynı
-  kalmalı. Kolun inişi sırasında şerit henüz durur; pull() dönüşün
+  kalmalı. Başlarken şerit bir an durur; pull() dönüşün
   başlamasını kendisi bekler.
 */
 async function waitSettled(page) {
@@ -121,9 +122,8 @@ async function check(page, label) {
 }
 
 async function pull(page) {
-  const lever = page.getByRole("button", { name: "Kolu çek" });
-  await page.waitForFunction(() => !document.querySelector('button[aria-label="Kolu çek"]')?.disabled);
-  await lever.focus();
+  await waitSpinReady(page);
+  await spinButton(page).focus();
   await page.keyboard.press("Enter");
 }
 
@@ -159,7 +159,7 @@ function startTrace() {
 
 const answerBox = (page) => page.getByRole("textbox", { name: "Cevabın" });
 
-/** Bir dönüşü izler; presses > 1 ise kola art arda basılır. Sorunları döndürür. */
+/** Bir dönüşü izler; presses > 1 ise düğmeye art arda basılır. Sorunları döndürür. */
 async function traceSpin(page, { timing, presses }) {
   const animated = timing !== null;
   const before = await page.evaluate(() =>
@@ -220,7 +220,7 @@ async function traceSpin(page, { timing, presses }) {
   return { problems, stops };
 }
 
-/** Turu kapatır; kol yeniden çekilebilir olur. */
+/** Turu kapatır; yeniden çevrilebilir. */
 async function closeTurn(page) {
   await page.getByRole("button", { name: "Pas geç" }).click();
   await page.getByRole("button", { name: "Biliyordum" }).click();
@@ -265,7 +265,7 @@ async function main() {
     );
     const page = await context.newPage();
     await page.goto(url);
-    await page.getByRole("button", { name: "Kolu çek" }).waitFor();
+    await spinButton(page).waitFor();
     await waitSettled(page);
 
     console.log("Duruşta boyut değişimi");
@@ -291,7 +291,7 @@ async function main() {
       await check(page, label);
       // Değerlendirme ekranından makineye dön: bir sonraki çekiş için.
       await page.goto(url);
-      await page.getByRole("button", { name: "Kolu çek" }).waitFor();
+      await spinButton(page).waitFor();
       await waitSettled(page);
     }
 
@@ -309,7 +309,7 @@ async function main() {
     await reduced.route("**/api/**", (route) => route.fulfill({ status: 401, contentType: "application/json", body: "{}" }));
     const reducedPage = await reduced.newPage();
     await reducedPage.goto(url);
-    await reducedPage.getByRole("button", { name: "Kolu çek" }).waitFor();
+    await spinButton(reducedPage).waitFor();
     await checkMode(reducedPage, "Hareket azaltma", null);
     await reduced.close();
   } finally {

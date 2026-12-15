@@ -50,7 +50,7 @@ export function QuestionCard({ question, progress, onSubmit, onPass }: QuestionC
   const hint = hintVisible ? hintText(question, answer) : null;
 
   /*
-    Tur ilerleyince odak, ekrana yeni gelen bölüme taşınır. Kol dönüş
+    Tur ilerleyince odak, ekrana yeni gelen bölüme taşınır. Çevir dönüş
     boyunca disabled olduğu için odak gövdeye düşüyordu: klavyedeki
     kullanıcı her çevirişten sonra cevap alanına ulaşmak için sayfanın
     başından Tab'lamak zorunda kalıyordu.
