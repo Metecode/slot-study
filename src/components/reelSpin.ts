@@ -1,0 +1,79 @@
+import { reelPosition } from "../domain/reelMotion";
+
+/* ------------------------------------------------------------------ */
+/* Tek makaranın dönüşü — requestAnimationFrame döngüsü                 */
+/*                                                                     */
+/* React ve DOM bilmez: konumu her karede bildirir, yazmayı çağırana    */
+/* bırakır. Hareketin biçimi domain/reelMotion.ts'te.                   */
+/* ------------------------------------------------------------------ */
+
+export type ReelSpinOptions = {
+  durationMs: number;
+  /** Şeridin duracağı yer, satır cinsinden. */
+  endRows: number;
+  onFrame: (rows: number) => void;
+  /** Ödeme çizgisindeki satır değişti; karede en fazla bir kez. */
+  onRowPass: () => void;
+  /** Dönüş bitti ya da atlandı; tam bir kez. */
+  onDone: () => void;
+};
+
+export type ReelSpin = {
+  /** Hemen sona atlar; onDone çağrılır. Bitmiş dönüşte etkisiz. */
+  finish: () => void;
+  /** Sessizce durdurur; onDone çağrılmaz. */
+  cancel: () => void;
+};
+
+export function startReelSpin({
+  durationMs,
+  endRows,
+  onFrame,
+  onRowPass,
+  onDone,
+}: ReelSpinOptions): ReelSpin {
+  // Saat ilk karede başlar: şeridin kurulması uzun sürdüyse bile ilk
+  // kare ekrandakiyle aynı konumu çizer, makara atlayarak başlamaz.
+  let startedAt: number | null = null;
+  let frame: number | null = null;
+  let active = true;
+  let row = 0;
+
+  function end() {
+    active = false;
+    if (frame !== null) cancelAnimationFrame(frame);
+    frame = null;
+  }
+
+  function finish() {
+    if (!active) return;
+    end();
+    onFrame(endRows);
+    onDone();
+  }
+
+  function step(now: number) {
+    if (!active) return;
+    startedAt ??= now;
+    const progress = (now - startedAt) / durationMs;
+    if (progress >= 1) {
+      finish();
+      return;
+    }
+
+    const rows = reelPosition(progress, endRows);
+    onFrame(rows);
+
+    // Tık zamanlayıcıdan değil konumdan: sıklık hızı izler, atlanan
+    // dönüşte kalan satırlar için tık yağmuru olmaz.
+    const current = Math.round(rows);
+    if (current !== row) {
+      row = current;
+      onRowPass();
+    }
+    frame = requestAnimationFrame(step);
+  }
+
+  frame = requestAnimationFrame(step);
+  return { finish, cancel: end };
+}

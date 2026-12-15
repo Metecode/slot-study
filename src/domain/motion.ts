@@ -16,8 +16,8 @@ export const REEL_TIMING = {
 } as const;
 
 /** Makaranın biçimi: hedefi ne kadar aşacağı ve aşmaya ayrılan süre payı. */
-export const REEL_OVERSHOOT_ROWS = 0.3;
-export const REEL_TRAVEL_SHARE = 0.9;
+export const REEL_OVERSHOOT_ROWS = 0.38;
+export const REEL_TRAVEL_SHARE = 0.84;
 
 /** Kolun inişi ve yerine dönüşü (Tam). */
 export const LEVER_PULL_MS = 165;
