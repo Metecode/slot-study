@@ -103,7 +103,8 @@ Windows'ta doğrulanamayan, cihazda bakılacaklar:
   renk.
 - **Kenarlar:** çentik ve ev göstergesi çevresinde boşluk doğru; yatayda
   da.
-- **Dış bağlantılar:** Gizlilik, GitHub ve "Kendi yapay zekâna sor"
+- **Dış bağlantılar:** Koşullar ve Gizlilik (alt bilgi ve Ayarlar →
+  Hakkında), GitHub ve "Kendi yapay zekâna sor"
   Safari'de açılıyor. ChatGPT ya da Claude uygulaması yüklüyse bağlantı o
   uygulamada açılabilir; istem yine panoda.
 - **Pano:** kod bloğundaki kopyala ve "Promptu kopyala" çalışıyor.
