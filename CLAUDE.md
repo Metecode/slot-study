@@ -104,14 +104,31 @@ shadcn/ui bileşenleri ihtiyaç oldukça tek tek eklenir, toplu kurulmaz.
   hareket azaltma açıksa Kapalı, değilse Kısa. Seçilmemiş mod diske
   yazılmaz, sistem tercihi değişince varsayılan izler. Eski ikili
   `fastMode` okunmuyor.
-- **Süreler tek yerde:** `domain/spinTiming.ts`. `spinPlanFor(mod,
-  oturumdaki sıra)` tambur süre/turlarını, kolu, ses çarpanını ve hangi
-  geri bildirimin çalacağını verir. Kısa: oturumun (sayfa/uygulama
-  açılışı, `spinKey === 1`) ilk çekişi tam, sonrakiler tamburda ×0.35
-  (455/560 ms, 1'er tur), kol ve ses ×0.6. Kapalı: tamburlar anında,
-  kol oynamaz, kol sesi/titreşimi ve tıklar yok. Bileşenler süre sabiti
-  tutmaz, hareket azaltmayı kendileri okumaz. Şeridin biçimi (aşma,
-  easing) Drum'da, tık aralığı reelTicks'te: süre değil.
+- **Sayılar tek yerde:** `domain/motion.ts` (süre, dolgu, kademe, aşma,
+  bulanıklık, tık aralığı). `spinTiming.ts`'te yalnızca mod mantığı:
+  `spinPlanFor(mod, oturumdaki sıra)`. Tam 1600/2200 ms (kategori/konu,
+  20/27 dolgu satırı), Kısa 560/780 ms (7/10), kol ve ses ×0.6. Kısa'da
+  oturumun (sayfa/uygulama açılışı, `spinKey === 1`) ilk çekişi tam.
+  Kapalı: tamburlar anında, kol oynamaz, kol sesi/titreşimi ve tıklar
+  yok. Bileşenler sabit tutmaz, hareket azaltmayı kendileri okumaz.
+- **Makara requestAnimationFrame ile döner** (`components/reelSpin.ts`,
+  konum `domain/reelMotion.ts`): sürenin %84'ünde easeOutQuart ile hedefin
+  0.38 satır ötesine, kalanında sinüsle geri. Makarada başka eğri yok;
+  arayüz geçişlerinde yalnızca `--ease-out`. Saat ilk karede başlar, ilk
+  kare ekrandakiyle aynı. `getAnimations()` makarayı görmez; betikler
+  şerit ötelemesine bakar (`scan:reels`).
+- **Şerit** (`drumStrip.ts`): [görünen 3, dolgu, komşu, hedef, komşu].
+  Görünen üç satır önceki duruştan taşınır, yalnızca ortadaki değil.
+- **Bulanıklık** pencere boyundaki katmana takılır, şeride değil (şerit
+  pencerenin on katı boyunda); yalnızca dönerken. Hız px/ms'den: kare
+  farkından hesaplansa 120 Hz'de yarıya inerdi. iOS'ta sorun çıkarsa
+  `platform/reelBlur.ts`'teki `BLUR_ON_IOS` false yapılır; uygulamayı ve
+  iOS tarayıcılarını birlikte kapsar.
+- **Ses arayüzü** `audio/machineSound.ts`: `tick / spin / stop(reelIndex)`.
+  Tık sınırı (38 ms) orada; sentez `sounds.ts`'te.
+- **Efekt yalnızca fiziksel bir his ya da bilgi taşıyorsa eklenir.** Glow,
+  parçacık, scale ile zıplama ve yeni gradyan yok. Referans:
+  `docs/prototypes/slot-modern.html`.
 - **Sonuç geri bildirimi tek kapıdan** (`domain/resultFeedback.ts`):
   öncekinden 80 ms içinde gelen duruş ne ses ne titreşim çalar. Atlamada
   ve Kapalı'da iki tambur aynı anda durur, bir kez çalar; Tam ve Kısa'da

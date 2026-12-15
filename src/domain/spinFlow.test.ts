@@ -16,7 +16,7 @@ import { spinStarted } from "./spinStart";
 /* kötü durum her eylemden sonraki state'in ayrı ayrı görülmesi, burada  */
 /* öyle sayılıyor. SPIN ile SETTLE aynı render'a birleşemez: SETTLE'ı    */
 /* tambur, spinKey arttıktan sonra (Kapalı modda layout efektinde,       */
-/* atlamada onfinish'te) gönderir.                                      */
+/* atlamada finish() içinde) gönderir.                                  */
 /* ------------------------------------------------------------------ */
 
 function question(id: string, category: Category, topic: string): Question {
