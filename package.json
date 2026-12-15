@@ -24,6 +24,7 @@
     "scan:reels": "node scripts/scan-reels.mjs",
     "scan:spin": "node scripts/scan-spin-input.mjs",
     "scan:review": "node scripts/scan-review.mjs",
+    "scan:rating": "node scripts/scan-rating.mjs",
     "icons": "node scripts/generate-icons.mjs",
     "store:screenshots": "node scripts/store-screenshots.mjs",
     "feature-graphic": "node scripts/generate-feature-graphic.mjs",
