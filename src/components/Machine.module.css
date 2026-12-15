@@ -72,8 +72,7 @@
   --face-pad-end: calc(var(--payline-arrow-w) + var(--space-1));
 }
 
-/* İki tamburun arasındaki çizgi; kenarlık değil: genişlikten pay almasın.
-   Tambura takılmaz: oturma tıkı tamburu kaydırınca çizgi yerinde kalsın. */
+/* İki tamburun arasındaki çizgi; kenarlık değil: genişlikten pay almasın. */
 .bay::before {
   content: "";
   position: absolute;
@@ -99,24 +98,8 @@
   color: var(--text-dim);
 }
 
-@keyframes tick {
-  0% {
-    transform: translateY(0);
-  }
-  40% {
-    transform: translateY(2.5px);
-  }
-  100% {
-    transform: translateY(0);
-  }
-}
-
-.tick {
-  animation: tick var(--dur-fast) var(--ease-out);
-}
-
 /*
-  Orta satırı vurgulayan hat; yalnızca duruşta görünür.
+  Orta satırı vurgulayan hat; havuz boşken görünmez.
   Pencerenin üstünden tam bir satır aşağıda.
 */
 .payline {
@@ -134,7 +117,7 @@
   transition: opacity var(--dur-base) var(--ease-out);
 }
 
-.paylineSettled {
+.payline[data-visible="true"] {
   opacity: 1;
 }
 
@@ -149,12 +132,32 @@
 
 /* Ödeme çizgisi: accent'in üç sanctioned kullanımından biri. Dolgu
    yalnızca satırı işaretleyecek kadar; asıl vurgu kenar çizgileri. */
-.paylineFill {
+.band {
   position: absolute;
-  inset: 0;
+  inset-block: 0;
   background: color-mix(in srgb, var(--accent) 10%, transparent);
-  border-top: 1px solid color-mix(in srgb, var(--accent) 55%, transparent);
-  border-bottom: 1px solid color-mix(in srgb, var(--accent) 55%, transparent);
+  border-block: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
+}
+
+.bandLeft {
+  left: 0;
+  right: 50%;
+}
+
+.bandRight {
+  left: 50%;
+  right: 0;
+}
+
+/* Makara durdu: kenarlık accent'ten normale döner. Bitiş karesi yazılmaz, o anki rengine iner. */
+.band[data-locking="true"] {
+  animation: band-lock var(--band-lock-ms) var(--ease-out);
+}
+
+@keyframes band-lock {
+  from {
+    border-color: var(--accent);
+  }
 }
 
 /* Logodaki ok (PaylineArrow); ölçü .bay'e konan değişkenlerden. */
@@ -177,8 +180,8 @@
   transform: translateX(var(--payline-arrow-w));
 }
 
-.paylineSettled .paylineArrowLeft,
-.paylineSettled .paylineArrowRight {
+.payline[data-settled="true"] .paylineArrowLeft,
+.payline[data-settled="true"] .paylineArrowRight {
   transform: translateX(0);
 }
 
@@ -197,5 +200,9 @@
   .payline,
   .paylineArrow {
     transition: none;
+  }
+
+  .band[data-locking="true"] {
+    animation: none;
   }
 }

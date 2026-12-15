@@ -87,6 +87,19 @@
   font-weight: var(--fw-semibold);
 }
 
+/*
+  Kazanan satır dönerken öbürleri gibi soluk, durunca ana yazı renginde.
+  Yalnızca renk değişir; kalınlık baştan sabit, yazı durunca oynamasın.
+  Kapalı modda geçiş yok.
+*/
+.strip[data-stopped="false"] .winner {
+  color: var(--text-dim);
+}
+
+.strip[data-animated="true"][data-stopped="true"] .winner {
+  transition: color var(--dur-base) var(--ease-out);
+}
+
 @media (max-width: 560px) {
   .label {
     font-size: var(--fs-body-sm);

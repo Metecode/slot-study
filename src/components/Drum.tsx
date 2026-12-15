@@ -66,6 +66,8 @@ export type DrumProps = {
    * çizgisinde var olmayan bir kategori–konu çifti oluşuyordu.
    */
   frozenLabel?: string | null;
+  /** Makara duruyor: kazanan satır ana yazı renginde. Dönerken öbürleri gibi soluk. */
+  stopped: boolean;
   onSettle?: () => void;
   /**
    * Dönüş sırasında ödeme çizgisindeki satır her değiştiğinde çağrılır
@@ -73,6 +75,13 @@ export type DrumProps = {
    */
   onRowPass?: () => void;
 };
+
+/** Dönüş başlarken ortada duran satır da vurgulu kalır; ilk karede sönmesin. */
+function faceClass(index: number, winnerPos: number): string {
+  if (index === winnerPos) return `${styles.face} ${styles.mid} ${styles.winner}`;
+  if (index === LEAD_ROWS + CENTER) return `${styles.face} ${styles.mid}`;
+  return styles.face;
+}
 
 export const Drum = forwardRef<DrumHandle, DrumProps>(function Drum(
   {
@@ -82,6 +91,7 @@ export const Drum = forwardRef<DrumHandle, DrumProps>(function Drum(
     durationMs,
     fillRows,
     frozenLabel = null,
+    stopped,
     onSettle,
     onRowPass,
   },
@@ -251,14 +261,16 @@ export const Drum = forwardRef<DrumHandle, DrumProps>(function Drum(
       )}
       {/* Filtre şeride değil bu katmana takılır: şerit pencerenin on katı boyunda olabiliyor. */}
       <div ref={blurLayerRef} className={styles.blurLayer}>
-        <div ref={stripRef} className={styles.strip}>
+        <div
+          ref={stripRef}
+          className={styles.strip}
+          data-stopped={stopped}
+          data-animated={durationMs > 0}
+        >
           {items.map((label, i) => (
             <div
               key={i}
-              className={
-                // Dönüş başlarken ortadaki satır da vurgulu kalır; ilk karede sönmesin.
-                i === winnerPos || i === LEAD_ROWS + CENTER ? `${styles.face} ${styles.mid}` : styles.face
-              }
+              className={faceClass(i, winnerPos)}
             >
               <span className={styles.label}>{label}</span>
             </div>

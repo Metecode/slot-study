@@ -12,9 +12,11 @@ import { usePullToSpin } from "../hooks/usePullToSpin";
 import { useSpaceToSpin } from "../hooks/useSpaceToSpin";
 import { useSpinFeedback } from "../hooks/useSpinFeedback";
 import { CATEGORY_LABELS } from "../content/labels";
+import type { ReelIndex } from "../audio/machineSound";
 import type { AnimationMode } from "../domain/progress";
 import type { Category, Question } from "../domain/question";
 import { pullOffsetPx, pullProgress } from "../domain/pull";
+import { BAND_LOCK_MS } from "../domain/motion";
 import { buildReelLayout, pairOf, restingPair, WINNING_FACE } from "../domain/reels";
 import { spinPlanFor } from "../domain/spinTiming";
 import type { ReelColumn, ReelLayout } from "../domain/reels";
@@ -39,9 +41,10 @@ const EMPTY_FACE = "—";
  * duruyorsa öyle durur. Satır 64 px'te ~17×23 px, dar ekranda ~15×20 px.
  * Yuvaya konur: hem ok hem tamburun dış kenar boşluğu bunu okuyor.
  */
-const PAYLINE_ARROW_VARS = {
+const BAY_VARS = {
   "--payline-arrow-h": `calc(var(--row) * ${ARROW.height / SYMBOL_EDGE})`,
   "--payline-arrow-w": `calc(var(--row) * ${ARROW.width / SYMBOL_EDGE})`,
+  "--band-lock-ms": `${BAND_LOCK_MS}ms`,
 } as CSSProperties;
 
 export type MachineProps = {
@@ -68,9 +71,8 @@ export type MachineProps = {
   onSettle: () => void;
 };
 
-function prefersReducedMotion(): boolean {
-  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-}
+/** Makaranın son duruşu: hangi dönüşte, dönerek mi (Kapalı modda bant yanıp dönmez). */
+type ReelStop = { spinKey: number; animated: boolean };
 
 /** Donmuş tamburun şeridi kurulmuyor; dizi kimliği sabit kalsın diye tek örnek. */
 const NO_FACES: string[] = [];
@@ -150,8 +152,6 @@ export function Machine({
 
   const leftDrumRef = useRef<DrumHandle>(null);
   const rightDrumRef = useRef<DrumHandle>(null);
-  const leftSlotRef = useRef<HTMLDivElement>(null);
-  const rightSlotRef = useRef<HTMLDivElement>(null);
   const pullFillRef = useRef<HTMLSpanElement>(null);
 
   // Havuzlar içeriğe ve seçili kategorilere bağlı, dönüşe değil: spinKey
@@ -220,6 +220,22 @@ export function Machine({
     onSettle();
   }, [spinKey, settleOwner, spinning, onSettle]);
 
+  const [stops, setStops] = useState<readonly [ReelStop, ReelStop]>(() => [
+    { spinKey, animated: false },
+    { spinKey, animated: false },
+  ]);
+
+  /** Dönen bir makara durdu. Donmuş makara dönmediği için buraya hiç gelmez. */
+  function handleReelStop(reelIndex: ReelIndex) {
+    const stop: ReelStop = { spinKey, animated: plan.reelsAnimated };
+    setStops(([left, right]) => (reelIndex === 0 ? [stop, right] : [left, stop]));
+    feedback.reelStopped(plan, reelIndex);
+    if (settleOwner === (reelIndex === 0 ? "left" : "right")) onSettle();
+  }
+
+  const isStopped = (reelIndex: ReelIndex) => !spinning || stops[reelIndex].spinKey === spinKey;
+  const isLocking = (reelIndex: ReelIndex) => stops[reelIndex].spinKey === spinKey && stops[reelIndex].animated;
+
   /** Çekme göstergesi; her karede değiştiği için React dışında yazılır. */
   function showPull(distance: number) {
     if (pullFillRef.current) pullFillRef.current.style.transform = `scaleX(${pullProgress(distance)})`;
@@ -284,17 +300,8 @@ export function Machine({
 
   // Havuz boşken ödeme çizgisi hiçbir şeyi işaretlemiyor; accent bütçesi
   // de boşa gitmesin diye o durumda hiç görünmez.
-  const paylineSettled = !spinning && pool.length > 0;
-
-  /** Tamburun oturduğu anda pencereye küçük bir tık verir. */
-  function bumpTick(el: HTMLDivElement | null) {
-    if (!el || prefersReducedMotion()) return;
-    el.classList.remove(styles.tick);
-    // Sınıfı kaldırıp yeniden eklemek arada reflow gerektirir,
-    // yoksa tarayıcı animasyonu yeniden başlamış saymaz.
-    void el.offsetWidth;
-    el.classList.add(styles.tick);
-  }
+  const paylineVisible = pool.length > 0;
+  const paylineSettled = !spinning && paylineVisible;
 
   return (
     <div className={styles.root}>
@@ -313,13 +320,13 @@ export function Machine({
       */}
       <div
         className={styles.bay}
-        style={PAYLINE_ARROW_VARS}
+        style={BAY_VARS}
         data-rows={bayRows}
         data-pullable={pullable}
         {...pull.handlers}
         onTouchEnd={pullable ? feedback.unlock : undefined}
       >
-        <div ref={leftSlotRef} className={`${styles.drumSlot} ${styles.drumSlotLeft}`}>
+        <div className={`${styles.drumSlot} ${styles.drumSlotLeft}`}>
           <Drum
             ref={leftDrumRef}
             labels={leftFaces}
@@ -329,14 +336,11 @@ export function Machine({
             fillRows={plan.left.fillRows}
             frozenLabel={frozenLeft}
             onRowPass={onRowPass}
-            onSettle={() => {
-              feedback.reelStopped(plan, 0);
-              bumpTick(leftSlotRef.current);
-              if (settleOwner === "left") onSettle();
-            }}
+            stopped={isStopped(0)}
+            onSettle={() => handleReelStop(0)}
           />
         </div>
-        <div ref={rightSlotRef} className={`${styles.drumSlot} ${styles.drumSlotRight}`}>
+        <div className={`${styles.drumSlot} ${styles.drumSlotRight}`}>
           <Drum
             ref={rightDrumRef}
             labels={rightFaces}
@@ -346,22 +350,23 @@ export function Machine({
             fillRows={plan.right.fillRows}
             frozenLabel={frozenRight}
             onRowPass={onRowPass}
-            onSettle={() => {
-              feedback.reelStopped(plan, 1);
-              bumpTick(rightSlotRef.current);
-              if (settleOwner === "right") onSettle();
-            }}
+            stopped={isStopped(1)}
+            onSettle={() => handleReelStop(1)}
           />
         </div>
 
-        {/* Yalnızca duruşta görünür; oklar CSS geçişiyle dışarıdan içeri kayar. */}
+        {/*
+          Bant dönerken de görünür, her makaranın kendi yarısı var. Oklar
+          yalnızca duruşta, CSS geçişiyle dışarıdan içeri kayar.
+        */}
         <div
-          className={
-            paylineSettled ? `${styles.payline} ${styles.paylineSettled}` : styles.payline
-          }
+          className={styles.payline}
+          data-visible={paylineVisible}
+          data-settled={paylineSettled}
           aria-hidden="true"
         >
-          <span className={styles.paylineFill} />
+          <span className={`${styles.band} ${styles.bandLeft}`} data-locking={isLocking(0)} />
+          <span className={`${styles.band} ${styles.bandRight}`} data-locking={isLocking(1)} />
           <PaylineArrow
             side="left"
             className={`${styles.paylineArrow} ${styles.paylineArrowLeft}`}

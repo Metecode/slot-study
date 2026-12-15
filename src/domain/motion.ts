@@ -39,6 +39,9 @@ export const PULL_RESISTANCE = 0.32;
 export const PULL_MAX_PX = 160;
 export const PULL_RETURN_MS = 260;
 
+/** Makara durunca bandın kenarlığı accent'ten normale bu sürede döner. */
+export const BAND_LOCK_MS = 450;
+
 /** Kısa modda ses sürelerinin çarpanı. */
 export const SHORT_SOUND_SCALE = 0.6;
 
