@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import { FACES, WINNING_FACE } from "../domain/reels";
-import { buildStrip, stripTransform, VISIBLE_ROWS, visibleRows } from "./drumStrip";
-import type { VisibleRows } from "./drumStrip";
+import { buildStrip, LEAD_ROWS, restingRows, stripTransform, VISIBLE_ROWS } from "./drumStrip";
+import type { RestingRows } from "./drumStrip";
 
 /**
  * Tarayıcının yaptığını taklit eder: translateY(%) şeridin kendi
@@ -54,13 +54,13 @@ describe("stripTransform", () => {
 
 describe("buildStrip", () => {
   const labels = Array.from({ length: FACES }, (_, i) => `y${i}`);
-  const visible: VisibleRows = ["üst", "orta", "alt"];
+  const visible: RestingRows = ["yedek", "üst", "orta", "alt"];
   const fills = [0, 7, 10, 20, 27];
 
-  it("[görünen 3, dolgu, komşu, hedef, komşu] uzunluğunda; hedef sondan ikinci", () => {
+  it("[yedek, görünen 3, dolgu, komşu, hedef, komşu] uzunluğunda; hedef sondan ikinci", () => {
     for (const fill of fills) {
       const { items, winnerPos } = buildStrip(labels, WINNING_FACE, fill, visible);
-      expect(items).toHaveLength(VISIBLE_ROWS + fill + 3);
+      expect(items).toHaveLength(LEAD_ROWS + VISIBLE_ROWS + fill + 3);
       expect(winnerPos).toBe(items.length - 2);
     }
   });
@@ -68,7 +68,7 @@ describe("buildStrip", () => {
   it("kazananı ve halkadaki komşularını duruş satırlarına koyar", () => {
     for (const fill of fills) {
       const { items, winnerPos } = buildStrip(labels, WINNING_FACE, fill, visible);
-      expect(visibleRows(items, winnerPos)).toEqual([
+      expect(restingRows(items, winnerPos).slice(LEAD_ROWS)).toEqual([
         labels[WINNING_FACE - 1],
         labels[WINNING_FACE],
         labels[WINNING_FACE + 1],
@@ -76,28 +76,30 @@ describe("buildStrip", () => {
     }
   });
 
-  it("dönüş ekranda görünen üç satırdan başlar; ilk karede yazı değişmez", () => {
+  it("dönüş duran satırlardan başlar; ilk karede yazı değişmez", () => {
     let rows = visible;
     for (const fill of [20, 7, 27]) {
       const { items, winnerPos } = buildStrip(labels, WINNING_FACE, fill, rows);
-      expect(items.slice(0, VISIBLE_ROWS)).toEqual(rows);
+      expect(items.slice(0, LEAD_ROWS + VISIBLE_ROWS)).toEqual(rows);
       // Bir sonraki dönüş bu duruştan başlar.
-      rows = visibleRows(items, winnerPos);
+      rows = restingRows(items, winnerPos);
     }
   });
 
   it("donmuş tamburdan çıkışta bilinmeyen komşular doldurulur, ortadaki kalır", () => {
-    const { items } = buildStrip(labels, WINNING_FACE, 7, [null, "y2", null]);
-    expect(items[1]).toBe("y2");
-    expect(items[0]).not.toBe("y2");
-    expect(items[2]).not.toBe("y2");
+    const repeats = labels.filter((frozen) => {
+      const { items } = buildStrip(labels, WINNING_FACE, 7, [null, null, frozen, null]);
+      const start = items.slice(0, LEAD_ROWS + VISIBLE_ROWS);
+      return items[2] !== frozen || start.some((item, i) => i > 0 && item === start[i - 1]);
+    });
+    expect(repeats).toEqual([]);
   });
 
   it("art arda aynı etiket gelmez, dikişte de", () => {
     const repeats: string[] = [];
     for (const last of labels) {
       for (const fill of fills) {
-        const { items } = buildStrip(labels, WINNING_FACE, fill, ["üst", "orta", last]);
+        const { items } = buildStrip(labels, WINNING_FACE, fill, ["yedek", "üst", "orta", last]);
         items.forEach((item, i) => {
           if (i > 0 && item === items[i - 1]) repeats.push(`${last}/${fill}/${i}`);
         });
@@ -107,6 +109,6 @@ describe("buildStrip", () => {
   });
 
   it("boş havuzda da çökmez", () => {
-    expect(buildStrip([], 0, 7, [null, null, null]).items.every((item) => item === "")).toBe(true);
+    expect(buildStrip([], 0, 7, [null, null, null, null]).items.every((item) => item === "")).toBe(true);
   });
 });

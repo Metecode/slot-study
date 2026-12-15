@@ -28,6 +28,17 @@ export const REEL_BLUR_MAX_PX = 9;
 export const REEL_BLUR_PER_FRAME = 0.2;
 export const REEL_BLUR_FRAME_MS = 1000 / 60;
 
+/**
+ * Makarayı aşağı çekme. Şerit parmağın yolunu dirençle izler; eşikte
+ * bırakınca döner, öncesinde PULL_RETURN_MS'de yerine gelir. Üst sınırda
+ * şerit bir satırdan az kayar (160 × 0.32 = 51 px, en küçük satır 56 px):
+ * üstte görünecek tek yedek satır yeter (components/drumStrip.ts).
+ */
+export const PULL_THRESHOLD_PX = 70;
+export const PULL_RESISTANCE = 0.32;
+export const PULL_MAX_PX = 160;
+export const PULL_RETURN_MS = 260;
+
 /** Kısa modda ses sürelerinin çarpanı. */
 export const SHORT_SOUND_SCALE = 0.6;
 

@@ -29,12 +29,29 @@ export const CENTER = 1;
 /** Pencerede aynı anda görünen satır sayısı. */
 export const VISIBLE_ROWS = 3;
 
-/** Pencerede duran üç satır; bilinmeyen satır null (ilk açılış, donmuş tambur). */
-export type VisibleRows = readonly [string | null, string | null, string | null];
+/**
+ * Şeridin başında, pencerenin üstünde duran yedek satır. Makara aşağı
+ * çekilince üstten o görünür; dönüş çekilmiş yerden başladığında da
+ * boşluk açılmaz. Çekme bir satırdan kısa (domain/motion.ts PULL_MAX_PX).
+ */
+export const LEAD_ROWS = 1;
 
-/** Ortada `center` satırı dururken pencerede görünen üç satır. */
-export function visibleRows(items: readonly string[], center: number): VisibleRows {
-  return [items[center - 1] ?? null, items[center] ?? null, items[center + 1] ?? null];
+type Row = string | null;
+
+/**
+ * Duruştaki dört satır: yedek satır ve pencerede görünen üçü. Bilinmeyen
+ * satır null (ilk açılış, donmuş tambur).
+ */
+export type RestingRows = readonly [Row, Row, Row, Row];
+
+/** Ortada `center` satırı dururken yedek satır ve görünen üç satır. */
+export function restingRows(items: readonly string[], center: number): RestingRows {
+  return [
+    items[center - 2] ?? null,
+    items[center - 1] ?? null,
+    items[center] ?? null,
+    items[center + 1] ?? null,
+  ];
 }
 
 /**
@@ -58,9 +75,9 @@ function separateNeighbors(
 }
 
 /**
- * Şeridi kurar: [görünen 3 satır, dolgu, komşu, hedef, komşu].
+ * Şeridi kurar: [yedek, görünen 3 satır, dolgu, komşu, hedef, komşu].
  *
- * İlk üç satır o an pencerede duranlar: şerit sıfır ötelemeyle başlar ve
+ * İlk dört satır o an duranlar: şerit LEAD_ROWS ötelemeyle başlar ve
  * dönüşün ilk karesi ekrandakiyle aynıdır. Bilinmeyenler halkadan gelir.
  *
  * Gerisi yüz halkasından, hedefe hizalı sarılır: hedefin üstünde ve
@@ -75,27 +92,28 @@ export function buildStrip(
   labels: readonly string[],
   targetIndex: number,
   fillRows: number,
-  visible: VisibleRows,
+  resting: RestingRows,
 ): { items: string[]; winnerPos: number } {
   const pool = labels.length > 0 ? labels : [""];
-  const winnerPos = VISIBLE_ROWS + Math.max(0, fillRows) + 1;
+  const winnerPos = LEAD_ROWS + VISIBLE_ROWS + Math.max(0, fillRows) + 1;
   const shift = targetIndex - winnerPos;
 
   const items = Array.from({ length: winnerPos + 2 }, (_, i) => {
     const index = (((i + shift) % pool.length) + pool.length) % pool.length;
-    return visible[i] ?? pool[index] ?? "";
+    return resting[i] ?? pool[index] ?? "";
   });
 
-  // Yalnızca bilinmeyen görünen satırlar değişebilir; ekrandakine dokunulmaz.
-  const center = items[CENTER];
-  for (const index of [CENTER - 1, CENTER + 1]) {
-    if (visible[index] === null && items[index] === center) {
-      items[index] = pool.find((value) => value !== center) ?? center;
+  // Yalnızca bilinmeyen satırlar değişebilir; ekrandakine dokunulmaz.
+  // Ortadan dışa: her satır, ortaya yakın komşusundan farklı olsun.
+  const center = LEAD_ROWS + CENTER;
+  for (const [index, inner] of [[center - 1, center], [center + 1, center], [center - 2, center - 1]]) {
+    if (resting[index] === null && items[index] === items[inner]) {
+      items[index] = pool.find((value) => value !== items[inner]) ?? items[inner];
     }
   }
 
   // Görünen son satırla dolgunun ilk satırı arasındaki dikiş.
-  const seam = VISIBLE_ROWS;
+  const seam = LEAD_ROWS + VISIBLE_ROWS;
   if (items[seam] === items[seam - 1]) {
     items[seam] =
       pool.find((value) => value !== items[seam - 1] && value !== items[seam + 1]) ?? items[seam];

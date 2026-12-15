@@ -27,6 +27,21 @@
   mask-image: linear-gradient(transparent, #000 30%, #000 70%, transparent);
 }
 
+/*
+  Aşağı çekilebilir. touch-action yalnızca o sırada kapalı: cevap
+  yazılırken makaranın üstünden sayfa kaydırılabilsin.
+*/
+.bay[data-pullable="true"] {
+  touch-action: none;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.bay[data-pullable="true"]:active {
+  cursor: grabbing;
+}
+
 /* İki tambur da donmuşsa tek satır var; sönecek komşu yok. */
 .bay[data-rows="1"] {
   -webkit-mask-image: none;

@@ -8,10 +8,12 @@ import { PaylineArrow } from "./PaylineArrow";
 import { reelLabel } from "./reelLabel";
 import { SkipLayer } from "./SkipLayer";
 import { SpinControls } from "./SpinControls";
+import { usePullToSpin } from "../hooks/usePullToSpin";
 import { useSpinFeedback } from "../hooks/useSpinFeedback";
 import { CATEGORY_LABELS } from "../content/labels";
 import type { AnimationMode } from "../domain/progress";
 import type { Category, Question } from "../domain/question";
+import { pullOffsetPx, pullProgress } from "../domain/pull";
 import { buildReelLayout, pairOf, restingPair, WINNING_FACE } from "../domain/reels";
 import { spinPlanFor } from "../domain/spinTiming";
 import type { ReelColumn, ReelLayout } from "../domain/reels";
@@ -149,6 +151,7 @@ export function Machine({
   const rightDrumRef = useRef<DrumHandle>(null);
   const leftSlotRef = useRef<HTMLDivElement>(null);
   const rightSlotRef = useRef<HTMLDivElement>(null);
+  const pullFillRef = useRef<HTMLSpanElement>(null);
 
   // Havuzlar içeriğe ve seçili kategorilere bağlı, dönüşe değil: spinKey
   // her arttığında yeniden hesaplanmaları gereksiz olurdu.
@@ -216,11 +219,31 @@ export function Machine({
     onSettle();
   }, [spinKey, settleOwner, spinning, onSettle]);
 
+  /** Çekme göstergesi; her karede değiştiği için React dışında yazılır. */
+  function showPull(distance: number) {
+    if (pullFillRef.current) pullFillRef.current.style.transform = `scaleX(${pullProgress(distance)})`;
+  }
+
+  const pullable = canSpin && !spinning;
+  const pull = usePullToSpin({
+    enabled: pullable,
+    animated: nextPlan.reelsAnimated,
+    onPull(distance) {
+      leftDrumRef.current?.drag(pullOffsetPx(distance));
+      rightDrumRef.current?.drag(pullOffsetPx(distance));
+      showPull(distance);
+    },
+    onSpin: startSpin,
+  });
+
   /*
-    Tıklamanın içinde, beklemeden: ses context'i ancak bir kullanıcı
-    hareketinin içinde açılabiliyor.
+    Kullanıcı hareketinin (tıklama, bırakma) içinde, beklemeden: ses
+    context'i ancak orada açılabiliyor. Şerit çekilmişse geri götürülmez,
+    dönüş bulunduğu yerden başlar.
   */
   function startSpin() {
+    pull.stop();
+    showPull(0);
     feedback.unlock();
     feedback.spinStarted(nextPlan);
     onSpin();
@@ -279,10 +302,18 @@ export function Machine({
         <span className={styles.reelLabel}>KONU</span>
       </div>
 
+      {/*
+        Çekme klavyeden yok; aynı işi Çevir düğmesi yapıyor. touchend ek
+        güvence: eski iOS WebKit pointerup'ı her zaman kullanıcı hareketi
+        saymıyor; kilidi iki kez açmak zararsız.
+      */}
       <div
         className={styles.bay}
         style={PAYLINE_ARROW_VARS}
         data-rows={bayRows}
+        data-pullable={pullable}
+        {...pull.handlers}
+        onTouchEnd={pullable ? feedback.unlock : undefined}
       >
         <div ref={leftSlotRef} className={`${styles.drumSlot} ${styles.drumSlotLeft}`}>
           <Drum
@@ -342,6 +373,8 @@ export function Machine({
         spinning={spinning}
         canSpin={canSpin}
         primary={question === null}
+        pullArmed={pull.armed}
+        pullFillRef={pullFillRef}
         soundEnabled={soundEnabled}
         onSoundChange={onSoundChange}
         soundHintKey={soundHintKey}

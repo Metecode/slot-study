@@ -13,9 +13,55 @@
 .hintRow {
   position: relative;
   display: grid;
-  place-items: center;
+  justify-items: center;
+  align-content: center;
+  gap: var(--space-2);
   width: 100%;
   min-height: 44px;
+  /* İki yanda da hoparlör kadar: metin ortada kalsın, altına girmesin. */
+  padding-inline: 44px;
+}
+
+/* Çevrilemezken ne gösterge ne ipucu; yerleri durur, düğme kaymaz. */
+.hintRow[data-idle="true"] > .pullTrack,
+.hintRow[data-idle="true"] > .hints > * {
+  visibility: hidden;
+}
+
+.pullTrack {
+  display: block;
+  width: 72px;
+  height: 4px;
+  overflow: hidden;
+  background: var(--line);
+  border-radius: 4px;
+}
+
+/* Doluluğu parmak belirler (Machine), geçiş yok. */
+.pullFill {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  transform: scaleX(0);
+  transform-origin: left;
+}
+
+.hints {
+  display: grid;
+  justify-items: center;
+  margin: 0;
+  font-size: var(--fs-label);
+  line-height: var(--lh-snug);
+  color: var(--text-dim);
+  text-align: center;
+}
+
+.hints > * {
+  grid-area: 1 / 1;
+}
+
+.hints > [data-shown="false"] {
+  visibility: hidden;
 }
 
 .sound {

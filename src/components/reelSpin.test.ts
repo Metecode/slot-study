@@ -24,9 +24,9 @@ beforeEach(() => {
 
 afterEach(() => vi.unstubAllGlobals());
 
-function spin(endRows = 8) {
+function spin(endRows = 8, startRows = 0) {
   const spies = { onFrame: vi.fn(), onRowPass: vi.fn(), onDone: vi.fn() };
-  return { ...spies, reel: startReelSpin({ durationMs: 560, endRows, ...spies }) };
+  return { ...spies, reel: startReelSpin({ durationMs: 560, startRows, endRows, ...spies }) };
 }
 
 describe("startReelSpin", () => {
@@ -35,6 +35,12 @@ describe("startReelSpin", () => {
     frame(5000);
     expect(onFrame).toHaveBeenCalledTimes(1);
     expect(onFrame.mock.calls[0][0]).toBe(0);
+  });
+
+  it("çekilmiş şerit bırakıldığı yerden başlar", () => {
+    const { onFrame } = spin(8, 0.4);
+    frame(0);
+    expect(onFrame.mock.calls[0][0]).toBe(0.4);
   });
 
   it("süre dolunca tam hedefte durur ve bir kez bildirir", () => {

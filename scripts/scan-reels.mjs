@@ -19,6 +19,7 @@
 import { chromium } from "playwright-core";
 import { createServer } from "vite";
 
+import { LEAD_ROWS } from "../src/components/drumStrip.ts";
 import { REEL_TIMING } from "../src/domain/motion.ts";
 import { spinButton, waitSpinReady } from "./lib/spinButton.mjs";
 
@@ -197,7 +198,7 @@ async function traceSpin(page, { timing, presses }) {
       return 0;
     }
     const spin = frames.slice(startAt);
-    if (spin[0].rows > 0.01 || spin[0].visible !== before[i]) {
+    if (Math.abs(spin[0].rows - LEAD_ROWS) > 0.01 || spin[0].visible !== before[i]) {
       problems.push(`${side}: ilk kare "${spin[0].visible}" (${spin[0].rows.toFixed(2)}), önce "${before[i]}"`);
     }
     // Geri oturma 0.38 satır; daha büyük bir geri gidiş yeniden başlamış demektir.

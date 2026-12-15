@@ -31,24 +31,30 @@ export function easeInOutSine(t: number): number {
 
 /**
  * Dönüşün `progress` (0-1) anında şeridin kaç satır kaydığı. 0'da tam
- * olarak 0, 1'de tam olarak endRows: kayan nokta artığı kalmaz.
+ * olarak startRows, 1'de tam olarak endRows: kayan nokta artığı kalmaz.
  */
-export function reelPosition(progress: number, endRows: number): number {
+export function reelPosition(progress: number, startRows: number, endRows: number): number {
   const t = clamp01(progress);
   if (t === 1) return endRows;
   if (t < REEL_TRAVEL_SHARE) {
-    return (endRows + REEL_OVERSHOOT_ROWS) * easeOutQuart(t / REEL_TRAVEL_SHARE);
+    const span = endRows + REEL_OVERSHOOT_ROWS - startRows;
+    return startRows + span * easeOutQuart(t / REEL_TRAVEL_SHARE);
   }
   const back = (t - REEL_TRAVEL_SHARE) / (1 - REEL_TRAVEL_SHARE);
   return endRows + REEL_OVERSHOOT_ROWS * (1 - easeInOutSine(back));
 }
 
 /** reelPosition'ın anlık hızı: satır/ms, yönsüz. Dönüşün sonunda 0. */
-export function reelSpeed(progress: number, endRows: number, durationMs: number): number {
+export function reelSpeed(
+  progress: number,
+  startRows: number,
+  endRows: number,
+  durationMs: number,
+): number {
   const t = clamp01(progress);
   if (t === 1 || !(durationMs > 0)) return 0;
   if (t < REEL_TRAVEL_SHARE) {
-    const span = endRows + REEL_OVERSHOOT_ROWS;
+    const span = endRows + REEL_OVERSHOOT_ROWS - startRows;
     return (span * 4 * (1 - t / REEL_TRAVEL_SHARE) ** 3) / (REEL_TRAVEL_SHARE * durationMs);
   }
   const settleShare = 1 - REEL_TRAVEL_SHARE;

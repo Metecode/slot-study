@@ -63,9 +63,10 @@ describe("web", () => {
     haptics.rated();
     haptics.notify();
     haptics.switchedOn();
+    haptics.pullArmed();
     await flush();
 
-    expect(vibrate.mock.calls.map(([pattern]) => pattern)).toEqual([15, 8, 8, [12, 60, 12], 15]);
+    expect(vibrate.mock.calls.map(([pattern]) => pattern)).toEqual([15, 8, 8, [12, 60, 12], 15, 8]);
     expect(pluginFactory).not.toHaveBeenCalled();
   });
 

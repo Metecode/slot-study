@@ -89,6 +89,11 @@ export const haptics = {
     if (enabled) play("medium");
   },
 
+  /** Aşağı çekmede eşik geçildi: bırakılırsa çevirir. */
+  pullArmed(): void {
+    if (enabled) play("light");
+  },
+
   /** Dönen bir tambur durdu; duruş sesiyle aynı anda çağrılır. */
   reelStop(): void {
     if (!enabled) return;

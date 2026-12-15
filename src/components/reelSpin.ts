@@ -9,6 +9,8 @@ import { reelPosition, reelSpeed } from "../domain/reelMotion";
 
 export type ReelSpinOptions = {
   durationMs: number;
+  /** Şeridin şu anki yeri, satır cinsinden; aşağı çekilmişse kesirli. */
+  startRows: number;
   /** Şeridin duracağı yer, satır cinsinden. */
   endRows: number;
   /** rows: şeridin kayması; rowsPerMs: o anki hızı (bulanıklık için). */
@@ -28,6 +30,7 @@ export type ReelSpin = {
 
 export function startReelSpin({
   durationMs,
+  startRows,
   endRows,
   onFrame,
   onRowPass,
@@ -38,7 +41,7 @@ export function startReelSpin({
   let startedAt: number | null = null;
   let frame: number | null = null;
   let active = true;
-  let row = 0;
+  let row = Math.round(startRows);
 
   function end() {
     active = false;
@@ -62,8 +65,8 @@ export function startReelSpin({
       return;
     }
 
-    const rows = reelPosition(progress, endRows);
-    onFrame(rows, reelSpeed(progress, endRows, durationMs));
+    const rows = reelPosition(progress, startRows, endRows);
+    onFrame(rows, reelSpeed(progress, startRows, endRows, durationMs));
 
     // Tık zamanlayıcıdan değil konumdan: sıklık hızı izler, atlanan
     // dönüşte kalan satırlar için tık yağmuru olmaz.
