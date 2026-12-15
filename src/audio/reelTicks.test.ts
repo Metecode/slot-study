@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { MIN_TICK_GAP_MS, paylineRowIndex, parseTranslateY, shouldPlayTick } from "./reelTicks";
+import { TICK_MIN_GAP_MS } from "../domain/motion";
+import { paylineRowIndex, parseTranslateY, shouldPlayTick } from "./reelTicks";
 
 describe("parseTranslateY", () => {
   it("2B matristen dikey ötelemeyi okur", () => {
@@ -60,16 +61,16 @@ describe("shouldPlayTick", () => {
   });
 
   it("sınırdan önce gelen tık atlanır", () => {
-    expect(shouldPlayTick(1000 + MIN_TICK_GAP_MS - 1, 1000)).toBe(false);
+    expect(shouldPlayTick(1000 + TICK_MIN_GAP_MS - 1, 1000)).toBe(false);
   });
 
   it("tam sınırda ya da sonra gelen tık çalar", () => {
-    expect(shouldPlayTick(1000 + MIN_TICK_GAP_MS, 1000)).toBe(true);
+    expect(shouldPlayTick(1000 + TICK_MIN_GAP_MS, 1000)).toBe(true);
     expect(shouldPlayTick(1100, 1000)).toBe(true);
   });
 
   it("varsayılan sınır 25ms", () => {
-    expect(MIN_TICK_GAP_MS).toBe(25);
+    expect(TICK_MIN_GAP_MS).toBe(25);
   });
 
   it("özel sınır verilebilir", () => {

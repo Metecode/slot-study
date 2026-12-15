@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 
 import { createFeedbackGate } from "./resultFeedback";
-import { RESULT_FEEDBACK_GAP_MS, spinPlanFor } from "./spinTiming";
+import { RESULT_FEEDBACK_GAP_MS } from "./motion";
+import { spinPlanFor } from "./spinTiming";
 
 /** Bir çekişte iki tamburun duruş anlarını kapıdan geçirir; kaç sonuç sesi çaldığını sayar. */
 function playedFor(stopTimes: number[]): number {

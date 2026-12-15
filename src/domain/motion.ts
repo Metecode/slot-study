@@ -1,0 +1,35 @@
+/* ------------------------------------------------------------------ */
+/* Hareket ve geri bildirim sabitleri — tek kaynak                      */
+/*                                                                     */
+/* Yalnızca değerler: süre, mesafe, oran, eşik. Hangi modda hangisinin  */
+/* geçerli olduğu spinTiming.ts'te. Bileşenler kendi sayısını tutmaz.   */
+/* ------------------------------------------------------------------ */
+
+/** Makaranın biçimi: hedefi ne kadar aşacağı ve aşmaya ayrılan süre payı. */
+export const REEL_OVERSHOOT_ROWS = 0.3;
+export const REEL_TRAVEL_SHARE = 0.9;
+
+/** Kolun inişi ve yerine dönüşü (Tam). */
+export const LEVER_PULL_MS = 165;
+export const LEVER_RECOVER_MS = 430;
+
+/** Kısa modda kol ve ses sürelerinin çarpanı. */
+export const SHORT_LEVER_SCALE = 0.6;
+export const SHORT_SOUND_SCALE = 0.6;
+
+/**
+ * İki satır tıkı arasındaki en kısa süre. Daha sık tıklar ayrı ayrı
+ * duyulmuyor, tek bir vızıltıya dönüşüyor. Sınır iki makara için ortak.
+ */
+export const TICK_MIN_GAP_MS = 25;
+
+/**
+ * Bir sonuç geri bildirimi (duruş sesi ya da titreşimi) öncekinden bu
+ * kadar kısa süre sonra gelirse düşer. İki tambur aynı anda durduğunda
+ * (Kapalı mod, atlama) iki darbe üst üste binip tek bir vızıltıya
+ * dönüşüyordu.
+ */
+export const RESULT_FEEDBACK_GAP_MS = 80;
+
+/** Web'de kol çekişindeki titreşim (navigator.vibrate). */
+export const WEB_LEVER_VIBRATE_MS = 15;

@@ -98,7 +98,7 @@ export function playLever(scale = 1): void {
 
 /**
  * Bir yüz ödeme çizgisinden geçti: ~15ms, yüksek frekanslı tık.
- * Önceki tıka MIN_TICK_GAP_MS'den yakınsa atlanır.
+ * Önceki tıka TICK_MIN_GAP_MS'den yakınsa atlanır.
  */
 export function playTick(): void {
   const graph = getRunningGraph();

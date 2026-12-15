@@ -1,7 +1,7 @@
 import { useRef } from "react";
 
+import { RESULT_FEEDBACK_GAP_MS } from "../domain/motion";
 import { createFeedbackGate } from "../domain/resultFeedback";
-import { RESULT_FEEDBACK_GAP_MS } from "../domain/spinTiming";
 import type { SpinPlan } from "../domain/spinTiming";
 import { haptics } from "../platform/haptics";
 import { useMachineSound } from "./useMachineSound";

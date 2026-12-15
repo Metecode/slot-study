@@ -1,4 +1,4 @@
-import { RESULT_FEEDBACK_GAP_MS, WEB_LEVER_VIBRATE_MS } from "../domain/spinTiming";
+import { RESULT_FEEDBACK_GAP_MS, WEB_LEVER_VIBRATE_MS } from "../domain/motion";
 import { platformFeatures } from "./index";
 
 /* ------------------------------------------------------------------ */
@@ -24,7 +24,7 @@ type HapticsModule = typeof import("@capacitor/haptics");
 type Impact = "light" | "medium";
 
 /*
-  Süreler domain/spinTiming.ts'te: web kol titreşimi ve tambur duruşunun
+  Süreler domain/motion.ts'te: web kol titreşimi ve tambur duruşunun
   önceki titreşimden en az ne kadar sonra gelebileceği (iki tambur aynı
   karede durunca darbeler üst üste binip tek bir vızıltıya dönüşüyordu).
 */

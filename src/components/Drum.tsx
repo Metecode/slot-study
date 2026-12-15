@@ -1,6 +1,7 @@
 import { forwardRef, useImperativeHandle, useLayoutEffect, useMemo, useRef } from "react";
 
 import { paylineRowIndex, parseTranslateY } from "../audio/reelTicks";
+import { REEL_OVERSHOOT_ROWS, REEL_TRAVEL_SHARE } from "../domain/motion";
 import styles from "./Drum.module.css";
 import { buildStrip, CENTER, stripTransform } from "./drumStrip";
 
@@ -17,8 +18,6 @@ import { buildStrip, CENTER, stripTransform } from "./drumStrip";
 /* karartma gradyanından geliyor.                                      */
 /* ------------------------------------------------------------------ */
 
-const OVERSHOOT_ROWS = 0.3;
-const OVERSHOOT_AT = 0.9;
 const EASE_SPIN = "cubic-bezier(.26,.84,.34,1)";
 const EASE_SETTLE = "cubic-bezier(.2,.72,.3,1)";
 
@@ -198,9 +197,9 @@ export const Drum = forwardRef<DrumHandle, DrumProps>(function Drum(
       [
         { transform: stripTransform(0, total), easing: EASE_SPIN, offset: 0 },
         {
-          transform: stripTransform(endRows + OVERSHOOT_ROWS, total),
+          transform: stripTransform(endRows + REEL_OVERSHOOT_ROWS, total),
           easing: EASE_SETTLE,
-          offset: OVERSHOOT_AT,
+          offset: REEL_TRAVEL_SHARE,
         },
         { transform: end, offset: 1 },
       ],

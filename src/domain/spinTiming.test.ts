@@ -1,14 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  FULL_SPIN_TIMING,
-  RESULT_FEEDBACK_GAP_MS,
-  resolveAnimationMode,
-  SHORT_LEVER_SCALE,
-  SHORT_REEL_SCALE,
-  SHORT_SOUND_SCALE,
-  spinPlanFor,
-} from "./spinTiming";
+import { RESULT_FEEDBACK_GAP_MS, SHORT_LEVER_SCALE, SHORT_SOUND_SCALE } from "./motion";
+import { FULL_SPIN_TIMING, resolveAnimationMode, SHORT_REEL_SCALE, spinPlanFor } from "./spinTiming";
 
 describe("resolveAnimationMode", () => {
   it("seçim yoksa hareket azaltma açıkken Kapalı", () => {

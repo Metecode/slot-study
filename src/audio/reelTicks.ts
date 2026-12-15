@@ -1,3 +1,5 @@
+import { TICK_MIN_GAP_MS } from "../domain/motion";
+
 /* ------------------------------------------------------------------ */
 /* Tambur tıkları — saf hesap                                          */
 /*                                                                     */
@@ -6,13 +8,6 @@
 /* Böylece hızlı dönüşte sık, yavaşlarken seyrek; animasyon atlanınca  */
 /* ya da hızlı modda da ses görüntüyle aynı kalıyor.                   */
 /* ------------------------------------------------------------------ */
-
-/**
- * İki tık arasındaki en kısa süre. Daha sık tıklar ayrı ayrı duyulmuyor,
- * tek bir vızıltıya dönüşüyor. Sınır iki tambur için ortak: aynı anda
- * dönen iki şeridin tıkları da üst üste binmesin.
- */
-export const MIN_TICK_GAP_MS = 25;
 
 /**
  * getComputedStyle(...).transform değerinden dikey ötelemeyi okur.
@@ -50,13 +45,13 @@ export function paylineRowIndex(
 }
 
 /**
- * Bu tık çalınsın mı? Önceki tıktan MIN_TICK_GAP_MS geçmediyse hayır.
+ * Bu tık çalınsın mı? Önceki tıktan TICK_MIN_GAP_MS geçmediyse hayır.
  * Hiç tık çalınmamışsa (lastTickAt null) her zaman evet.
  */
 export function shouldPlayTick(
   now: number,
   lastTickAt: number | null,
-  minGapMs: number = MIN_TICK_GAP_MS,
+  minGapMs: number = TICK_MIN_GAP_MS,
 ): boolean {
   return lastTickAt === null || now - lastTickAt >= minGapMs;
 }
