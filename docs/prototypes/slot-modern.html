@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Slot makinesi modern prototip</title>
+<meta name="claude:search" content="Bir teknik soru pratiği uygulaması için modernleştirilmiş slot makinesi prototipi. Kullanıcı Çevir butonuna basar ya da makarayı aşağı çeker; iki makara hareket bulanıklığıyla döner, önce kategori sonra konu kilitlenir ve bir soru kartı açılır. Koyu zemin, cyan vurgu, ses ve titreşim, Tam/Kısa/Kapalı animasyon ayarı. Slot machine reel animation, quiz randomizer UI.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0b0f14;--s1:#111821;--s2:#16202b;--line:#1e2a37;--ink:#e6edf3;--mute:#7f8c9b;--cy:#22d3ee;--h:64px}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Geist,system-ui,sans-serif;overflow-x:clip}
+button{font:inherit;color:inherit}
+button:focus-visible{outline:2px solid var(--cy);outline-offset:3px}
+main{max-width:640px;margin:0 auto;padding:0 16px 64px}
+@media(max-width:520px){:root{--h:56px}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{display:flex;align-items:center;justify-content:space-between;padding:18px max(16px,calc(50vw - 560px));border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:10px}
+.brand b{display:block;font-size:22px;font-weight:600;line-height:1}
+.brand span{font-size:13px;color:var(--mute)}
+.user{display:flex;align-items:center;gap:8px;font-size:14px}
+.av{width:26px;height:26px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;font-size:12px;color:var(--mute)}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-width:640px;margin:14px auto 0;padding:0 16px}
+.steps span{font:500 13px "Geist Mono",monospace;text-align:center;padding:7px 4px;border-radius:9px;color:var(--mute)}
+.steps .on{color:var(--cy);background:rgba(34,211,238,.08);border:1px solid rgba(34,211,238,.35)}
+</style>
+<header class="top">
+  <div class="brand">
+    <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect x="3" y="5" width="28" height="24" rx="6" fill="none" stroke="#e6edf3" stroke-width="2.4"/><rect x="15.5" y="10" width="3" height="14" rx="1.5" fill="#22d3ee"/><path d="M7 14l4 3-4 3zM27 14l-4 3 4 3z" fill="#e6edf3"/></svg>
+    <div><b>slot</b><span>Teorik soru pratiği</span></div>
+  </div>
+  <div class="user"><span class="av">M</span>Metecode</div>
+</header>
+<nav class="steps" aria-label="Adımlar"><span class="on">1. Soru</span><span>2. Yanıt</span><span>3. Değerlendirme</span></nav>
+
+<main>
+
+<style>
+.bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin:26px 0 22px}
+.chip{border:1px solid var(--line);background:var(--s1);border-radius:999px;padding:7px 14px;font-size:14px;cursor:pointer}
+.seg{display:flex;align-items:center;gap:2px;background:var(--s1);border:1px solid var(--line);border-radius:11px;padding:3px}
+.seg button{border:0;background:none;padding:6px 11px;border-radius:8px;font-size:13px;color:var(--mute);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--s2);color:var(--ink)}
+.seg .ico{display:grid;place-items:center;width:34px;padding:6px 0}
+</style>
+<div class="bar">
+  <button class="chip" type="button">7/7 kategori · 23 soru</button>
+  <div class="seg" role="group" aria-label="Animasyon">
+    <button type="button" data-m="tam" aria-pressed="true">Tam</button>
+    <button type="button" data-m="kisa" aria-pressed="false">Kısa</button>
+    <button type="button" data-m="kapali" aria-pressed="false">Kapalı</button>
+  </div>
+  <div class="seg" role="group" aria-label="Ses tipi">
+    <button type="button" class="ico" id="snd" aria-pressed="true" aria-label="Ses açık/kapalı"></button>
+    <button type="button" data-s="mekanik" aria-pressed="true">Mekanik</button>
+    <button type="button" data-s="ahsap" aria-pressed="false">Ahşap</button>
+    <button type="button" data-s="dijital" aria-pressed="false">Dijital</button>
+  </div>
+</div>
+
+<style>
+.mach{position:relative}
+.cols{display:grid;grid-template-columns:1fr 1fr;font-size:13px;color:var(--mute);text-align:center;margin-bottom:6px}
+.win{position:relative;display:grid;grid-template-columns:1fr 1fr;height:calc(var(--h)*3);touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;-webkit-mask-image:linear-gradient(transparent,#000 30%,#000 70%,transparent);mask-image:linear-gradient(transparent,#000 30%,#000 70%,transparent)}
+.win.drag{cursor:grabbing}
+.reel{position:relative;overflow:hidden}
+.reel+.reel{border-left:1px solid var(--line)}
+.strip{will-change:transform}
+.it{height:var(--h);display:grid;place-items:center;padding:0 10px;text-align:center;font:500 clamp(15px,3.4vw,19px)/1.2 "Geist Mono",ui-monospace,monospace;color:var(--mute);transition:color .25s}
+.it.on{color:var(--ink);font-weight:600}
+.band{position:absolute;inset-inline:0;top:var(--h);height:var(--h);border-block:1px solid rgba(34,211,238,.3);background:rgba(34,211,238,.05);pointer-events:none}
+.lock .band{animation:lock .45s ease-out}
+@keyframes lock{0%{background:rgba(34,211,238,.14);border-color:var(--cy)}100%{background:rgba(34,211,238,.05);border-color:rgba(34,211,238,.3)}}
+.win::before,.win::after{content:"";position:absolute;top:50%;width:0;height:0;border-block:7px solid transparent;transform:translateY(-50%);z-index:2;pointer-events:none}
+.win::before{left:0;border-left:11px solid var(--cy)}
+.win::after{right:0;border-right:11px solid var(--cy)}
+.isdue .band{border-color:var(--cy)}
+.pull{width:72px;height:4px;margin:14px auto 0;border-radius:4px;background:var(--line);overflow:hidden}
+.pull i{display:block;height:100%;width:0;background:var(--cy);border-radius:4px}
+.hint{margin:8px 0 0;text-align:center;font-size:14px;color:var(--mute);min-height:22px}
+.go{display:block;width:100%;max-width:340px;height:56px;margin:16px auto 0;border:0;border-radius:14px;background:var(--cy);color:#04222a;font-size:18px;font-weight:600;cursor:pointer;transition:transform .12s,box-shadow .2s,opacity .2s}
+.go:hover{background:#4fdcf1}
+.go:active{transform:translateY(1px)}
+.go:disabled{opacity:.5;cursor:default}
+</style>
+<section class="mach" id="mach" aria-label="Soru makinesi">
+  <div class="cols"><span>Kategori</span><span>Konu</span></div>
+  <div class="win" id="win">
+    <div class="reel" id="r0"><div class="strip"></div><div class="band"></div></div>
+    <div class="reel" id="r1"><div class="strip"></div><div class="band"></div></div>
+  </div>
+  <div class="pull"><i id="pullbar"></i></div>
+  <p class="hint" id="hint">Makarayı aşağı çek ya da Çevir'e bas</p>
+  <button class="go" id="go" type="button">Çevir</button>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <filter id="fr0" x="0" y="-5%" width="100%" height="110%"><feGaussianBlur stdDeviation="0 0"/></filter>
+    <filter id="fr1" x="0" y="-5%" width="100%" height="110%"><feGaussianBlur stdDeviation="0 0"/></filter>
+  </svg>
+</section>
+
+<style>
+.card{margin-top:26px;padding:20px;border:1px solid var(--line);border-radius:16px;background:var(--s1)}
+.card.in{animation:up .25s ease-out}
+@keyframes up{0%{opacity:0;transform:translateY(8px)}100%{opacity:1;transform:none}}
+.meta{display:flex;flex-wrap:wrap;gap:12px;align-items:center;font:500 13px "Geist Mono",monospace;color:var(--cy)}
+.due{color:var(--mute)}
+.card h2{font-size:clamp(20px,4vw,24px);line-height:1.3;font-weight:600;margin:10px 0 16px}
+.acts{display:flex;flex-wrap:wrap;gap:10px}
+.btn{min-height:44px;padding:0 18px;border-radius:11px;border:1px solid var(--cy);background:rgba(34,211,238,.1);color:var(--ink);cursor:pointer}
+.btn.ghost{border-color:var(--line);background:none;color:var(--mute)}
+.note{font-size:13px;color:var(--mute);margin:14px 0 0}
+</style>
+<section class="card" id="card" hidden aria-live="polite">
+  <div class="meta"><span id="cMeta"></span><span class="due" id="cDue" hidden>Tekrar · 2. kutu</span></div>
+  <h2 id="cQ"></h2>
+  <div class="acts"><button class="btn" type="button">Cevabı yaz</button><button class="btn ghost" type="button" id="again">Tekrar çevir</button></div>
+</section>
+<p class="note">Prototip: sorular örnek; tekrar zamanı gelmiş soru durumu burada her dördüncü çevirmede tetikleniyor (zil sesi + cyan bant + kart etiketi).</p>
+
+<style>
+.diff{margin-top:44px}
+.diff h3{font-size:22px;line-height:1.2;margin:0 0 14px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) 20px minmax(0,1.4fr);gap:10px;align-items:start;padding:12px 0;border-top:1px solid var(--line);font-size:15px}
+.row .o{color:var(--mute)}
+.row .a{color:var(--cy);text-align:center}
+@media(max-width:520px){.row{grid-template-columns:1fr}.row .a{display:none}.row .o::after{content:" →";color:var(--cy)}}
+</style>
+<section class="diff">
+  <h3>Eski makineden farkı</h3>
+  <div id="rows"></div>
+</section>
+
+</main>
+
+<script>
+{
+const D={
+ "JS & TypeScript":{"Temeller":"== ile === arasındaki fark nedir?","Closure":"Closure nedir, hangi durumda işine yarar?","Event loop":"Microtask ve macrotask kuyrukları nasıl sıralanır?","Tipler":"TypeScript'te unknown ile any arasındaki fark nedir?"},
+ "React":{"Hooks":"useEffect'e boş bağımlılık dizisi verilirse ne olur?","Virtual DOM":"Virtual DOM neden kullanılır?","Render":"Bir bileşen ne zaman yeniden render olur?"},
+ "Java & Spring":{"Transaction":"@Transactional propagation türleri nelerdir?","JPA":"N+1 problemi nedir, nasıl çözülür?","Koleksiyonlar":"HashMap içeride nasıl çalışır?"},
+ "SQL":{"Index türleri":"Clustered ve non-clustered index farkı nedir?","Window function":"ROW_NUMBER ile RANK arasındaki fark nedir?","İzolasyon":"Phantom read nedir?"},
+ "Docker":{"Konteyner iletişimi":"Aynı ağdaki iki konteyner birbirine nasıl ulaşır?","Volume":"Bind mount ile named volume farkı nedir?","İmaj katmanları":"Dockerfile'da komut sırası neden önemlidir?"},
+ "HTTP & Web":{"Ağ":"TCP ile UDP arasındaki fark nedir?","CORS":"Preflight isteği ne zaman gönderilir?","Önbellek":"Cache-Control: no-cache ne anlama gelir?"},
+ "Güvenlik":{"XSS":"Stored ve reflected XSS arasındaki fark nedir?","CSRF":"CSRF token nasıl koruma sağlar?","JWT":"JWT'yi tarayıcıda nerede saklamak daha güvenlidir?"}
+};
+const DIFF=[
+ ["Metal kol (SVG)","Geniş Çevir butonu + makarayı aşağı çekme jesti; eşiği geçince hafif titreşim"],
+ ["Sabit hızda kayan makaralar","Hızla orantılı dikey hareket bulanıklığı, hedefi hafifçe geçip geri oturma"],
+ ["İki makara birlikte duruyor","Önce kategori kilitlenir, konu bir süre daha döner: gerilim bu aradan doğar"],
+ ["Sessiz duruş","Kilitlenmede çerçeve bir an yanar, kısa 'tok' sesi ve titreşim; makara geçişlerinde tık sesi"],
+ ["Her çekiş aynı","Tekrar zamanı gelmiş soruda çerçeve cyan kalır, farklı bir ses çalar, kartta kutu bilgisi görünür"],
+ ["Çerçeveli panel içinde makine","Çerçevesiz, kenarları sönümlenen makara; sayfaya gömülü"]
+];
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pick=a=>a[Math.random()*a.length|0];
+const cats=Object.keys(D);
+const topics=cats.flatMap(c=>Object.keys(D[c]));
+const reduce=matchMedia("(prefers-reduced-motion: reduce)").matches;
+const M={tam:{d:2000,st:700,n:24},kisa:{d:800,st:280,n:9}};
+let spins=0,mode=reduce?"kisa":"tam",sound=true,busy=false,ac=null,last="",lastTick=0;
+
+$("#rows").innerHTML=DIFF.map(([o,n])=>`<div class="row"><span class="o">${esc(o)}</span><span class="a">→</span><span>${esc(n)}</span></div>`).join("");
+
+const IC={on:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16.5 8.5a5 5 0 010 7M19 6a8.5 8.5 0 010 12"/></svg>',off:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M17 9l5 6M22 9l-5 6"/></svg>'};
+const snd=$("#snd");
+const setSnd=()=>{snd.innerHTML=sound?IC.on:IC.off;snd.setAttribute("aria-pressed",sound)};
+setSnd();
+snd.addEventListener("click",()=>{sound=!sound;setSnd()});
+document.querySelectorAll("[data-m]").forEach(b=>{
+ b.setAttribute("aria-pressed",b.dataset.m===mode);
+ b.addEventListener("click",()=>{mode=b.dataset.m;document.querySelectorAll("[data-m]").forEach(x=>x.setAttribute("aria-pressed",x===b))});
+});
+
+function audio(){
+ if(!sound)return null;
+ try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==="suspended")ac.resume()}catch(e){ac=null}
+ return ac;
+}
+function env(a,t,vol,dur){const g=a.createGain();g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);g.connect(a.destination);return g}
+function tone(f,dur,type,vol,when,f1){
+ const a=audio();if(!a)return;
+ const t=a.currentTime+(when||0),o=a.createOscillator();
+ o.type=type;o.frequency.setValueAtTime(f,t);if(f1)o.frequency.exponentialRampToValueAtTime(f1,t+dur);
+ o.connect(env(a,t,vol,dur));o.start(t);o.stop(t+dur+.03);
+}
+let nb=null;
+function noise(dur,type,freq,q,vol,when){
+ const a=audio();if(!a)return;
+ if(!nb){nb=a.createBuffer(1,a.sampleRate*.5,a.sampleRate);const d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
+ const t=a.currentTime+(when||0),s=a.createBufferSource(),f=a.createBiquadFilter();
+ s.buffer=nb;f.type=type;f.frequency.value=freq;f.Q.value=q;
+ s.connect(f);f.connect(env(a,t,vol,dur));s.start(t,Math.random()*.4);s.stop(t+dur+.02);
+}
+const bell=(f,v,w,d)=>{tone(f,d,"sine",v,w);tone(f*2.76,d*.35,"sine",v*.25,w)};
+const wood=(f,v,w,d)=>{tone(f,d,"sine",v,w);tone(f*4,d*.18,"sine",v*.3,w)};
+const SND={
+ mekanik:{
+  tick:()=>noise(.016,"bandpass",2400+Math.random()*1000,6,.9),
+  lock:i=>{noise(.05,"lowpass",i?1200:850,1,.55);tone(i?150:115,.13,"sine",.35,0,55)},
+  due:()=>{bell(1319,.07,0,.8);bell(1760,.07,.13,.9)}
+ },
+ ahsap:{
+  tick:()=>wood(pick([880,988,1175,1319]),.06,0,.05),
+  lock:i=>{wood(i?587:392,.17,0,.5);noise(.012,"bandpass",2200,2,.2)},
+  due:()=>[523,659,784,1047].forEach((f,k)=>wood(f,.11,k*.08,.45))
+ },
+ dijital:{
+  tick:()=>tone(2600,.008,"square",.018),
+  lock:i=>{tone(i?230:180,.12,"sine",.28,0,i?150:110);tone(3200,.006,"square",.025)},
+  due:()=>{tone(880,.08,"sine",.1);tone(1320,.16,"sine",.1,.09)}
+ }
+};
+let preset="mekanik";
+function tick(){const n=performance.now();if(n-lastTick<38)return;lastTick=n;SND[preset].tick()}
+document.querySelectorAll("[data-s]").forEach(b=>b.addEventListener("click",()=>{
+ preset=b.dataset.s;sound=true;setSnd();
+ document.querySelectorAll("[data-s]").forEach(x=>x.setAttribute("aria-pressed",x===b));
+ [0,70,140,230].forEach(d=>setTimeout(()=>SND[preset].tick(),d));
+ setTimeout(()=>SND[preset].lock(0),330);setTimeout(()=>SND[preset].lock(1),560);
+}));
+function buzz(p){try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}}
+
+const R=["r0","r1"].map(id=>{const el=document.getElementById(id);return{id,el,strip:el.querySelector(".strip"),fe:document.querySelector("#f"+id+" feGaussianBlur"),items:[],pos:0,rest:0}});
+const H=()=>{const f=R[0].strip.firstElementChild;return f?f.offsetHeight:64};
+function draw(r,items,center){r.items=items;r.strip.innerHTML=items.map((t,i)=>`<div class="it${i===center?" on":""}">${esc(t)}</div>`).join("")}
+function setPos(r,p){r.pos=p;r.strip.style.transform=`translate3d(0,${(-p*H()).toFixed(2)}px,0)`}
+function blur(r,v){if(r.fe)r.fe.setAttribute("stdDeviation","0 "+(reduce?0:Math.min(9,v)).toFixed(2))}
+const eq=t=>1-(1-t)**4;
+const sio=t=>-(Math.cos(Math.PI*t)-1)/2;
+
+draw(R[0],["JS & TypeScript","Docker","HTTP & Web"],1);
+draw(R[1],["Temeller","Konteyner iletişimi","Ağ"],1);
+R.forEach(r=>setPos(r,0));
+addEventListener("resize",()=>R.forEach(r=>setPos(r,r.pos)));
+
+function run(r,target,pool,n,dur){
+ return new Promise(res=>{
+  const start=r.pos-r.rest;
+  const cur=r.items.slice(r.rest,r.rest+3);
+  const fill=[];for(let k=0;k<n;k++)fill.push(pick(pool));
+  const items=[...cur,...fill,pick(pool),target,pick(pool)];
+  const fin=items.length-3;
+  if(!dur){draw(r,items,fin+1);r.rest=fin;setPos(r,fin);return res()}
+  draw(r,items,-1);setPos(r,start);
+  r.strip.style.filter=reduce?"none":`url(#f${r.id})`;
+  const os=.38,k=.84,t0=performance.now(),span=fin+os-start;
+  let lp=start,li=Math.round(start);
+  const step=now=>{
+   const t=Math.min(1,(now-t0)/dur);
+   const p=t<k?start+span*eq(t/k):fin+os-os*sio((t-k)/(1-k));
+   setPos(r,p);blur(r,Math.abs(p-lp)*H()*.2);lp=p;
+   const ci=Math.round(p);if(ci!==li){li=ci;tick()}
+   if(t<1)return requestAnimationFrame(step);
+   blur(r,0);r.strip.style.filter="none";r.rest=fin;setPos(r,fin);
+   r.strip.children[fin+1].classList.add("on");res();
+  };
+  requestAnimationFrame(step);
+ });
+}
+function lock(r){r.el.classList.remove("lock");void r.el.offsetWidth;r.el.classList.add("lock");SND[preset].lock(R.indexOf(r));buzz(14)}
+function due(){
+ SND[preset].due();
+ buzz([12,60,12]);
+ $("#mach").classList.add("isdue");
+}
+function show(c,t,due){
+ const card=$("#card");
+ $("#cMeta").textContent=c+" · "+t;$("#cQ").textContent=D[c][t];$("#cDue").hidden=!due;
+ card.hidden=false;card.classList.remove("in");void card.offsetWidth;card.classList.add("in");
+}
+const go=$("#go");
+async function spin(){
+ if(busy)return;busy=true;audio();
+ go.disabled=true;go.textContent="Çevriliyor…";$("#card").hidden=true;
+ R.forEach(r=>r.el.classList.remove("lock"));$("#mach").classList.remove("isdue");
+ let c,t;do{c=pick(cats);t=pick(Object.keys(D[c]))}while(c+t===last);last=c+t;
+ spins++;const isDue=spins%4===0,m=mode==="kapali"?null:M[mode];
+ await Promise.all([
+  run(R[0],c,cats,m?m.n:0,m?m.d:0).then(()=>lock(R[0])),
+  run(R[1],t,topics,m?Math.round(m.n*1.35):0,m?m.d+m.st:0).then(()=>lock(R[1]))
+ ]);
+ if(isDue)due();
+ setTimeout(()=>show(c,t,isDue),m?220:0);
+ busy=false;go.disabled=false;go.textContent="Çevir";
+}
+go.addEventListener("click",spin);
+$("#again").addEventListener("click",spin);
+addEventListener("keydown",e=>{if(e.code==="Space"&&e.target===document.body){e.preventDefault();spin()}});
+
+const win=$("#win"),bar=$("#pullbar"),hint=$("#hint"),TH=70,HINT=hint.textContent;
+let y0=null,dy=0,armed=false;
+win.addEventListener("pointerdown",e=>{if(busy)return;y0=e.clientY;dy=0;armed=false;win.setPointerCapture(e.pointerId);win.classList.add("drag");audio()});
+win.addEventListener("pointermove",e=>{
+ if(y0===null)return;
+ dy=Math.max(0,Math.min(160,e.clientY-y0));
+ const off=-(dy*.32)/H();R.forEach(r=>setPos(r,r.rest+off));
+ bar.style.width=Math.min(100,dy/TH*100)+"%";
+ const a=dy>TH;if(a!==armed){armed=a;hint.textContent=a?"Bırak, çevirsin":HINT;if(a){buzz(8);tick()}}
+});
+function back(r){
+ const s=r.pos,t0=performance.now();
+ const st=now=>{const t=Math.min(1,(now-t0)/260),e=1+2.2*(t-1)**3+1.2*(t-1)**2;setPos(r,s+(r.rest-s)*e);if(t<1)requestAnimationFrame(st)};
+ requestAnimationFrame(st);
+}
+function end(){
+ if(y0===null)return;y0=null;win.classList.remove("drag");bar.style.width="0";hint.textContent=HINT;
+ if(dy>TH)spin();else R.forEach(back);
+ dy=0;
+}
+win.addEventListener("pointerup",end);
+win.addEventListener("pointercancel",end);
+}
+</script>
+</body>
+</html>
