@@ -93,7 +93,7 @@ shadcn/ui bileşenleri ihtiyaç oldukça tek tek eklenir, toplu kurulmaz.
 - Her etkileşimli öğe klavyeyle kullanılabilir olmalı.
 - prefers-reduced-motion yalnızca varsayılanı belirler; kullanıcının açık
   seçimi her zaman kazanır. Dönüş animasyonunda bu, Ayarlar'daki moddur
-  (aşağıda); CSS mikro geçişleri (oturma tıkı, ödeme oku, panel açılışı)
+  (aşağıda); CSS mikro geçişleri (bant kenarlığı, ödeme oku, kart ve panel girişi)
   tokens.css'te tercihe bağlı kalır.
 - Animasyon atlanabilir olmalı; kullanıcı 40. soruda beklemek istemez.
 
@@ -149,7 +149,7 @@ shadcn/ui bileşenleri ihtiyaç oldukça tek tek eklenir, toplu kurulmaz.
   notification. Native'de eklenti, web'de yalnızca `navigator.vibrate` olan
   dokunmatik tarayıcı, öbürlerinde hiçbir şey. Her yerde Ayarlar'daki
   anahtara bağlı.
-- **Ses arayüzü** `audio/machineSound.ts`: `tick / spin / stop(reelIndex)`.
+- **Ses arayüzü** `audio/machineSound.ts`: `tick / spin / stop(reelIndex) / due`.
   Tık sınırı (38 ms) orada; sentez `sounds.ts`'te.
 - **Efekt yalnızca fiziksel bir his ya da bilgi taşıyorsa eklenir.** Glow,
   parçacık, scale ile zıplama ve yeni gradyan yok (makaranın sönen kenarı
@@ -160,6 +160,22 @@ shadcn/ui bileşenleri ihtiyaç oldukça tek tek eklenir, toplu kurulmaz.
   ve Kapalı'da iki tambur aynı anda durur, bir kez çalar; Tam ve Kısa'da
   iki duruş ayrı duyulur. Capacitor darbeleri süre almıyor; haptikte moda
   göre değişen darbelerin sayısı.
+- **Duruş.** Bandın her makara için ayrı yarısı var ve dönerken de
+  görünür. Makara durunca kenarlık accent'ten %30'a 450 ms'de döner,
+  kazanan satır `--text-dim`'den `--text`'e geçer (kalınlık baştan sabit).
+  Kapalı'da ve hareket azaltmada geçiş yok. Donmuş makara (tek kategori)
+  durmaz: sesi, titreşimi ve bant geçişi de yok.
+- **Tekrar sorusu** (`state.review`, `drawTiers.ts` `reviewOf`): görülmüş ve
+  zamanı gelmiş soru. SPIN anında sabitlenir, tur kapanınca da kalır,
+  sonraki SPIN yeniler; diske yazılmaz. Karşılığı: kenarlık sonraki çevirmeye
+  kadar accent, `due` sesi, bildirim titreşimi, kartta düz metinle
+  "Tekrar · N. kutu". Ses ve titreşim son duruştan 120 ms sonra: aynı anda
+  gelse native'de iki darbe karışırdı. Filtre soruyu makaradan kaldırırsa
+  cyan da kalkar.
+- **Soru kartı** 250 ms'de, beklemeden 8 px aşağıdan gelir
+  (`Stage.module.css`); Kapalı'da ve hareket azaltmada anında.
+- `npm run scan:review` yeni ve tekrar sorusunu her modda gerçek Chrome'da
+  doğrular.
 - **Atlama katmanı** (`SkipLayer`): dönüş sürerken ekranı kaplayan
   görünmez bir `<button>`, body'ye portal. Belge düzeyinde dinleyici
   değil: iOS WebKit etkileşimsiz öğeye dokunuşu document'a click olarak
