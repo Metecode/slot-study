@@ -6,7 +6,17 @@
 */
 
 .footer {
+  /* Hedeflerin yan dolgusu; sürüm düğmesi de okur (VersionInfo). */
+  --footer-target-pad: var(--space-2);
   border-top: 1px solid var(--line);
+}
+
+/* Dört bağlantı ve sürüm 360 px'te tek satıra sığsın: hedefler 44 px
+   yüksek, araları 8 px kalır, yalnızca yan dolgu daralır. */
+@media (max-width: 560px) {
+  .footer {
+    --footer-target-pad: var(--space-1);
+  }
 }
 
 .inner {
@@ -35,21 +45,21 @@
   column-gap: var(--space-2);
   min-width: 0;
   margin: 0;
-  margin-inline-start: calc(var(--space-2) * -1);
+  margin-inline-start: calc(var(--footer-target-pad) * -1);
   padding: 0;
   list-style: none;
 }
 
 /* Alta indiğinde de sağda: commit açılınca sürüm düğmesi yana kaymasın. */
 .meta {
-  margin-inline: auto calc(var(--space-2) * -1);
+  margin-inline: auto calc(var(--footer-target-pad) * -1);
 }
 
 .link {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-  padding: 0 var(--space-2);
+  padding: 0 var(--footer-target-pad);
   font-family: var(--sans);
   font-size: var(--fs-label);
   color: var(--text-dim);

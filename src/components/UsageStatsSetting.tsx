@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 
-import { PrivacyLink } from "./PrivacyLink";
+import { LegalLink } from "./LegalLink";
 import { SettingSwitchRow } from "./SettingSwitchRow";
 import styles from "./UsageStatsSetting.module.css";
 
@@ -42,7 +42,9 @@ export function UsageStatsSetting({ checked, onChange, focusRequest }: UsageStat
       description={
         <>
           Hesabınla ilişkilendirilmeyen, rastgele bir kurulum kimliğiyle.{" "}
-          <PrivacyLink className={styles.link}>Gizlilik politikası</PrivacyLink>
+          <LegalLink page="privacy" className={styles.link}>
+            Gizlilik politikası
+          </LegalLink>
         </>
       }
     />

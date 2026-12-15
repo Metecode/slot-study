@@ -1,5 +1,7 @@
 package com.meteucar.mulakatslot.user;
 
+import java.time.Clock;
+import java.time.OffsetDateTime;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -8,15 +10,22 @@ import org.springframework.transaction.annotation.Transactional;
 public class AppUserService {
 
     private final AppUserRepository appUserRepository;
+    private final Clock clock;
 
-    public AppUserService(AppUserRepository appUserRepository) {
+    public AppUserService(AppUserRepository appUserRepository, Clock clock) {
         this.appUserRepository = appUserRepository;
+        this.clock = clock;
     }
 
     /**
      * GitHub kimliğiyle kullanıcıyı bulur ya da oluşturur. Eşleştirme
      * github_id üzerinden: kullanıcı adı GitHub'da değişebilir, sayısal
      * kimlik değişmez. E-posta ne isteniyor ne saklanıyor.
+     *
+     * <p>Yeni kullanıcı koşulları giriş düğmesinin altındaki notla kabul eder;
+     * sürüm ve zaman burada kaydedilir. Mevcut kullanıcının kaydına
+     * dokunulmaz: eski ya da boş sürüm, koşulların ona yeniden gösterilmesi
+     * gerektiğini söyleyen tek bilgi.
      */
     @Transactional
     public AppUser upsertFromGithub(String githubId, String username) {
@@ -26,7 +35,13 @@ public class AppUserService {
                     existing.setUsername(username);
                     return existing;
                 })
-                .orElseGet(() -> appUserRepository.save(new AppUser(githubId, username)));
+                .orElseGet(() -> appUserRepository.save(newUser(githubId, username)));
+    }
+
+    private AppUser newUser(String githubId, String username) {
+        AppUser user = new AppUser(githubId, username);
+        user.acceptTerms(TermsVersion.CURRENT, OffsetDateTime.now(clock));
+        return user;
     }
 
     /**

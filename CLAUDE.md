@@ -140,9 +140,11 @@ shadcn/ui bileşenleri ihtiyaç oldukça tek tek eklenir, toplu kurulmaz.
 
 ## Ayarlar düzeni
 
-- **Üç grup, kart zemininde** (`SettingGroup`): GÖRÜNÜM VE GERİ BİLDİRİM
-  (Animasyon, Ses, Titreşim), HATIRLATMA, GİZLİLİK. `role="group"` +
-  `aria-labelledby`. Görünen satırlar platforma bağlı (Titreşim ve
+- **Gruplar, kart zemininde** (`SettingGroup`): GÖRÜNÜM VE GERİ BİLDİRİM
+  (Animasyon, Ses, Titreşim), HATIRLATMA, GİZLİLİK; yalnızca mobilde
+  dördüncü grup HAKKINDA (Kullanım Koşulları, Gizlilik Politikası;
+  `platformFeatures.aboutSettings`, `SettingLinkRow`). Web'de aynı
+  bağlantılar alt bilgide. `role="group"` + `aria-labelledby`. Görünen satırlar platforma bağlı (Titreşim ve
   hatırlatıcı yalnızca native'de, kullanım yalnızca ölçüm açıkken); içi
   boş grup çizilmez. Kart `--surface`, makine kasasıyla aynı 8 px yarıçap.
 - **Grup başlığı** makinedeki KATEGORİ/KONU etiketinin dili: mono, büyük
@@ -199,15 +201,39 @@ shadcn/ui bileşenleri ihtiyaç oldukça tek tek eklenir, toplu kurulmaz.
 
 ## Alt bilgi
 
-- **İki seviye.** Solda bağlantılar (Açık kaynak, Lisanslar, Gizlilik;
-  `--fs-label`, `--text-dim`), sağda sürüm (bir basamak küçük,
+- **İki seviye.** Solda bağlantılar (Açık kaynak, Lisanslar, Koşullar,
+  Gizlilik; son ikisinin erişilebilir adı tam ad, görünen ad 360 px'e
+  sığsın diye kısa; `--fs-label`, `--text-dim`), sağda sürüm (bir basamak küçük,
   `--text-faint`, `--bg` üzerinde 5.2:1). Ayraç ve ikon yok. Repo'nun tek
   bağlantısı "Açık kaynak"; ayrıca "GitHub" yazılmaz.
 - **Commit kapalı gelir,** sürüme dokununca solunda açılır (`VersionInfo`).
   Düğmenin dışında durur ki seçilip kopyalanabilsin. Commit boşsa sürüm
   düz metindir.
-- **Hedefler 44 px, araları en az 8 px.** Satır 360 px'te commit açıkken de
-  tek; sığmazsa (%130 yazı, %200) sürüm alta iner.
+- **Hedefler 44 px, araları en az 8 px.** Commit kapalıyken satır 360 px'te
+  tek; bunun için 560 px altında hedeflerin yan dolgusu 4 px
+  (`--footer-target-pad`). Sığmazsa (360-390 px'te commit açıkken, %130
+  yazı, %200) sürüm alta iner.
+
+## Yasal metinler
+
+- **Gizlilik politikası onaylatılmaz, yalnızca link verilir; kullanım
+  koşulları girişte kabul notuyla kabul ettirilir.** Not `TermsNotice`,
+  onay kutusu yok (KVKK'da aydınlatma onaylatılmaz).
+- **Mobilde giriş eklendiğinde (v1.1) aynı kabul notu bileşeni ve
+  terms_version kaydı zorunlu.**
+- **Koşulların sürümü yürürlük tarihi.** `TermsVersion.CURRENT` (backend)
+  ile `docs/kullanim-kosullari.md` ve `terms/` altındaki iki sayfa birlikte
+  değişir; `src/termsSync.test.ts` tarihi, metnin tamamını ve bağlantıları
+  karşılaştırır. Sürüm yalnızca hesap oluşurken yazılır; null, V5'ten
+  önceki kullanıcıdır. Girişte güncellenmez: koşullar değişince kime
+  yeniden gösterileceği bu alandan okunacak (akış henüz yok).
+- **Bağlantılar `LegalLink`'ten,** adresler `domain/legalPages.ts`'ten.
+  Web'de göreli yol, mobilde canlı site sistem tarayıcısında. Arayüz Türkçe
+  olduğu için hep TR sayfa açılır.
+- **Yeni statik sayfanın tanımlandığı yerler:** `vite.config.ts` (input ve
+  `staticPagePaths`), `Dockerfile.frontend`, `deploy/nginx-frontend.conf`,
+  `ci.yml` ve metnin testi. Biri unutulursa yol 404 değil, uygulamayı açar.
+  Mobil sürüm, sayfa canlıya çıktıktan sonra yayımlanır.
 
 ## Tambur etiketleri
 

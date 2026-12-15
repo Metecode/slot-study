@@ -1,7 +1,7 @@
 <!--
   Açık işler (yayındaki metinde görünmez):
   - 7. bölümde KVKK md. 9 kapsamındaki aktarım mekanizması yazılmadı; bölüm
-    yalnızca olguları söylüyor (Netcup/Nürnberg, GitHub/ABD). Mekanizma
+    yalnızca olguları söylüyor (Netcup/Nürnberg, Cloudflare/ABD, GitHub/ABD). Mekanizma
     belirlenince iki dilde de bölümün sonuna eklenecek. Uydurma cümle yazılmaz.
   - Play Console'da hedef kitle 18+ seçildi; 12. bölüm "13 yaşından küçükler
     için tasarlanmamıştır" diyor. Çelişki değil ama iki beyan aynı yaşı
@@ -10,7 +10,7 @@
 
 # Slot — Gizlilik Politikası
 
-Son güncelleme: 17 Kasım 2026
+Son güncelleme: 15 Aralık 2026
 
 Bu politika, Slot'un (slot.meteucar.com ve Slot mobil uygulaması) hangi verileri işlediğini, neden işlediğini ve bu verilerle ilgili haklarını açıklar.
 
@@ -49,7 +49,7 @@ Slot'un nasıl kullanıldığını anlamak için (kaç kişinin uygulamaya geri 
 
 - **Kimlik:** Uygulama ilk açılışta cihazında rastgele bir kurulum kimliği üretir. Bu kimlik hesabınla ilişkilendirilmez; giriş yapmış olsan bile olaylar GitHub hesabına ya da Slot hesabına bağlanmaz. Cihaz kimliği ya da reklam kimliği kullanılmaz.
 - **Toplanan olaylar:** uygulamanın açılması (o an tekrar zamanı gelmiş soru sayısıyla), makaranın çevrilmesi (seçili kategori sayısıyla), cevap gönderilmesi (soru kimliği ve cevabın karakter sayısıyla), öz-değerlendirme (soru kimliği, cevap kontrolünün sonucu, senin değerlendirmen, sorunun yeni seviyesi ve tekrar zamanının gelmiş olup olmadığıyla). Her olayla birlikte olayın zamanı, platform (web, Android, iOS) ve uygulama sürümü gönderilir.
-- **Toplanmayanlar:** Cevap metnin hiçbir zaman gönderilmez, yalnızca uzunluğu gönderilir. Ad, e-posta, IP adresi ya da tarayıcı/cihaz bilgisi (User-Agent) saklanmaz; bu istekler için sunucu erişim kaydı da tutulmaz.
+- **Toplanmayanlar:** Cevap metnin hiçbir zaman gönderilmez, yalnızca uzunluğu gönderilir. Ad, e-posta, IP adresi ya da tarayıcı/cihaz bilgisi (User-Agent) saklanmaz; bu istekler için sunucu erişim kaydı da tutulmaz. İstekler sunucumuza IP adresiyle birlikte Cloudflare üzerinden ulaşır (bkz. 6. bölüm).
 - **Saklama:** Olaylar 13 ay sonra otomatik olarak silinir.
 - **Kapatma:** Ayarlar → "Kullanım istatistiklerini paylaş". Kapattığında henüz gönderilmemiş olaylar ve kurulum kimliği cihazından silinir, yeni olay toplanmaz. Daha önce gönderilmiş olaylar artık seninle eşleştirilemez ve 13 ay sonra silinir. Yeniden açarsan yeni bir kurulum kimliği üretilir. Kurulum kimliğini bilmediğimiz için gönderilmiş olayları kişi bazında silemeyiz; bu olaylar 13 ay sonra otomatik olarak silinir.
 
@@ -58,7 +58,8 @@ Slot'un nasıl kullanıldığını anlamak için (kaç kişinin uygulamaya geri 
 Giriş şu an yalnızca web sürümünde sunuluyor. Giriş yaptığında GitHub'dan yalnızca herkese açık profil bilgilerini okuma izni (`read:user`) isteriz ve şunları saklarız:
 
 - GitHub kullanıcı kimliğin (sayısal) ve kullanıcı adın,
-- hesabının Slot'ta oluşturulma zamanı.
+- hesabının Slot'ta oluşturulma zamanı,
+- hesabını oluştururken kabul ettiğin Kullanım Koşulları'nın sürümü ve kabul zamanı.
 
 E-posta adresini, adını ya da profil fotoğrafını saklamayız. GitHub'ın bize verdiği erişim anahtarı yalnızca giriş sırasında kullanılır ve giriş tamamlanınca silinir.
 
@@ -91,7 +92,8 @@ Sunucumuz Netcup GmbH'nin Nürnberg'deki (Almanya) veri merkezinde bulunur. Yurt
 
 Verileri yalnızca şu hizmet sağlayıcılarla ve yalnızca hizmetin çalışması için gereken ölçüde paylaşırız:
 
-- **Netcup GmbH (Almanya):** barındırma.
+- **Netcup GmbH (Almanya):** barındırma. Hesap ve senkron verileri, sunucu kayıtları ve kullanım olayları burada saklanır.
+- **Cloudflare, Inc. (ABD):** DDoS koruması ve trafik yönlendirme. Web sürümünün ve kullanım istatistiklerinin istekleri, IP adresiyle birlikte Cloudflare'den geçer.
 - **GitHub, Inc. (ABD):** yalnızca giriş yaptığında, kimlik doğrulama için. GitHub'ın kendi gizlilik politikası geçerlidir.
 
 Uygulamayı App Store ya da Google Play'den indirirsen, bu mağazalar kendi politikalarına göre veri işler.
@@ -101,6 +103,8 @@ Uygulamayı App Store ya da Google Play'den indirirsen, bu mağazalar kendi poli
 ## 7. Yurt dışına aktarım (KVKK md. 9)
 
 Web sürümünü kullandığında sunucu kayıtların (5. bölüm), GitHub ile giriş yaptığında hesap ve senkron verilerin, kullanım istatistikleri açıksa kullanım olayların, barındırma hizmeti aldığımız Netcup GmbH'nin Nürnberg'deki (Almanya) sunucularında saklanır. Türkiye'den kullanıyorsan bu, kişisel verilerinin yurt dışına aktarılması anlamına gelir.
+
+Web sürümünün ve kullanım istatistiklerinin istekleri, sunucumuza ulaşmadan önce IP adresinle birlikte Cloudflare, Inc.'in (ABD) ağından geçer. Bu da yurt dışına aktarımdır.
 
 GitHub ile giriş yaptığında giriş işlemi GitHub, Inc.'in (ABD) sunucularında gerçekleşir: tarayıcın doğrudan GitHub'a bağlanır, GitHub kimliğini doğrular ve kullanıcı kimliğini ve kullanıcı adını bize iletir.
 
@@ -142,7 +146,7 @@ Bu politikayı güncellersek sayfanın başındaki tarihi değiştiririz. Öneml
 
 # Slot — Privacy Policy
 
-Last updated: 17 November 2026
+Last updated: 15 December 2026
 
 This policy explains what data Slot (slot.meteucar.com and the Slot mobile app) processes, why, and what your rights are.
 
@@ -181,7 +185,7 @@ To understand how Slot is used (how many people come back, whether reviews get c
 
 - **Identifier:** On first launch the app generates a random installation ID on your device. It is not linked to your account; even when you are signed in, events are not tied to your GitHub or Slot account. No device ID or advertising ID is used.
 - **Events collected:** opening the app (with the number of questions due for review at that moment), spinning the reels (with the number of selected categories), submitting an answer (question ID and the answer's character count), self-rating (question ID, the answer check's result, your rating, the question's new level and whether it was due). Each event carries its time, the platform (web, Android, iOS) and the app version.
-- **Not collected:** Your answer text is never sent, only its length. No name, email, IP address or browser/device information (User-Agent) is stored, and no server access log is kept for these requests.
+- **Not collected:** Your answer text is never sent, only its length. No name, email, IP address or browser/device information (User-Agent) is stored, and no server access log is kept for these requests. The requests reach our server through Cloudflare, along with your IP address (see section 6).
 - **Retention:** Events are deleted automatically after 13 months.
 - **Turning it off:** Settings → "Share usage statistics". When you turn it off, events not yet sent and the installation ID are deleted from your device and no new events are collected. Events already sent can no longer be matched to you and are deleted after 13 months. If you turn it back on, a new installation ID is generated. Since we do not know your installation ID, we cannot delete sent events individually; they are deleted automatically after 13 months.
 
@@ -190,7 +194,8 @@ To understand how Slot is used (how many people come back, whether reviews get c
 Sign-in is currently offered only in the web version. When you sign in, we request permission to read your public profile only (`read:user`) and store:
 
 - your GitHub user ID (numeric) and username,
-- the time your Slot account was created.
+- the time your Slot account was created,
+- the version of the Terms of Use you accepted when creating your account, and when you accepted it.
 
 We do not store your email address, name or profile picture. The access token GitHub gives us is used only during sign-in and is deleted once sign-in completes.
 
@@ -223,7 +228,8 @@ Our server is located in Netcup GmbH's data centre in Nuremberg, Germany. Transf
 
 We share data only with the following service providers, and only as far as needed to run the service:
 
-- **Netcup GmbH (Germany):** hosting.
+- **Netcup GmbH (Germany):** hosting. Account and sync data, server logs and usage events are stored here.
+- **Cloudflare, Inc. (USA):** DDoS protection and traffic routing. Requests from the web version and for usage statistics pass through Cloudflare, along with your IP address.
 - **GitHub, Inc. (USA):** authentication, only when you sign in. GitHub's own privacy policy applies.
 
 If you download the app from the App Store or Google Play, those stores process data under their own policies.
@@ -233,6 +239,8 @@ If you download the app from the App Store or Google Play, those stores process 
 ## 7. Transfers abroad (KVKK Art. 9)
 
 When you use the web version, your server logs (section 5), when you sign in with GitHub, your account and sync data, and, if usage statistics are on, your usage events, are stored on the servers of our hosting provider Netcup GmbH in Nuremberg, Germany. If you use Slot from Turkey, this means your personal data is transferred abroad.
+
+Before reaching our server, requests from the web version and for usage statistics pass through the network of Cloudflare, Inc. (USA), along with your IP address. This is also a transfer abroad.
 
 When you sign in with GitHub, sign-in takes place on the servers of GitHub, Inc. (USA): your browser connects directly to GitHub, which authenticates you and passes your user ID and username to us.
 

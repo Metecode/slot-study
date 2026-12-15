@@ -29,6 +29,13 @@ public class AppUser {
     @Column(name = "created_at", nullable = false, insertable = false, updatable = false)
     private OffsetDateTime createdAt;
 
+    /** Kabul edilen koşulların sürümü; V5'ten önceki kullanıcılarda null. */
+    @Column(name = "terms_version")
+    private String termsVersion;
+
+    @Column(name = "terms_accepted_at")
+    private OffsetDateTime termsAcceptedAt;
+
     protected AppUser() {
         // JPA için
     }
@@ -60,5 +67,19 @@ public class AppUser {
 
     public OffsetDateTime getCreatedAt() {
         return createdAt;
+    }
+
+    /** Sürüm ve zaman birlikte yazılır (bkz. V5, chk_app_user_terms). */
+    public void acceptTerms(String version, OffsetDateTime acceptedAt) {
+        this.termsVersion = version;
+        this.termsAcceptedAt = acceptedAt;
+    }
+
+    public String getTermsVersion() {
+        return termsVersion;
+    }
+
+    public OffsetDateTime getTermsAcceptedAt() {
+        return termsAcceptedAt;
     }
 }

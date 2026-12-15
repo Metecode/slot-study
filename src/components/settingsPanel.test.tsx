@@ -15,12 +15,18 @@ import { SoundToggle } from "./SoundToggle";
 
 const flags = vi.hoisted(() => ({ native: false, apple: false }));
 
+/** Native'de açık olan bayraklar; sameOriginPages tersine web'de açık. */
+const NATIVE_FLAGS: ReadonlySet<PropertyKey> = new Set(["haptics", "reminders", "aboutSettings"]);
+
 vi.mock("../platform", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../platform")>();
   return {
     ...actual,
     platformFeatures: new Proxy(actual.platformFeatures, {
-      get: (target, key) => (key === "haptics" || key === "reminders" ? flags.native : Reflect.get(target, key)),
+      get: (target, key) => {
+        if (key === "sameOriginPages") return !flags.native;
+        return NATIVE_FLAGS.has(key) ? flags.native : Reflect.get(target, key);
+      },
     }),
   };
 });
@@ -141,12 +147,19 @@ describe("anahtar satırları", () => {
 });
 
 describe("gruplar", () => {
-  it("native'de üç grup, başlıklarına bağlı", () => {
+  it("native'de dört grup, başlıklarına bağlı", () => {
     flags.native = true;
-    expect(groupTitles(panel())).toEqual(["Görünüm ve geri bildirim", "Hatırlatma", "Gizlilik"]);
+    expect(groupTitles(panel())).toEqual(["Görünüm ve geri bildirim", "Hatırlatma", "Gizlilik", "Hakkında"]);
   });
 
-  it("web'de hatırlatıcı yok: grup da çizilmez", () => {
+  it("native'de Hakkında'daki bağlantılar canlı siteye, sistem tarayıcısına gider", () => {
+    flags.native = true;
+    const about = panel().split(">Hakkında</span>")[1];
+    const links = [...about.matchAll(/href="([^"]+)" target="_blank"/g)].map((match) => match[1]);
+    expect(links).toEqual(["https://slot.meteucar.com/terms", "https://slot.meteucar.com/privacy"]);
+  });
+
+  it("web'de hatırlatıcı ve Hakkında yok: gruplar da çizilmez", () => {
     expect(groupTitles(panel())).toEqual(["Görünüm ve geri bildirim", "Gizlilik"]);
   });
 

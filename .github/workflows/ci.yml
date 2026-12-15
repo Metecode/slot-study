@@ -19,6 +19,7 @@ on:
       - "tsconfig*.json"
       - "eslint.config.js"
       - "privacy/**"
+      - "terms/**"
       - "backend/**"
       - "Dockerfile.frontend"
       - ".dockerignore"

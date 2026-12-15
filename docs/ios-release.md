@@ -42,7 +42,8 @@ Sıra önemli: sertifika profilden önce, profil Codemagic'ten önce gelir.
    "Geliştirici"), **Enable automatic distribution** açık olsun, kendini
    ekle. Dahili test Apple incelemesi istemez.
 7. Harici teste ya da mağaza incelemesine geçmeden önce: **App Privacy**
-   → "Data Not Collected", Privacy Policy URL
+   → **Device ID** ve **Product Interaction**; ikisi de yalnızca Analytics,
+   Not Linked, takip yok (`PrivacyInfo.xcprivacy` ile aynı). Privacy Policy URL
    `https://slot.meteucar.com/privacy`. Dahili TestFlight için şart değil.
 
 ### Codemagic
@@ -102,7 +103,8 @@ Windows'ta doğrulanamayan, cihazda bakılacaklar:
   renk.
 - **Kenarlar:** çentik ve ev göstergesi çevresinde boşluk doğru; yatayda
   da.
-- **Dış bağlantılar:** Gizlilik, GitHub ve "Kendi yapay zekâna sor"
+- **Dış bağlantılar:** Koşullar ve Gizlilik (alt bilgi ve Ayarlar →
+  Hakkında), GitHub ve "Kendi yapay zekâna sor"
   Safari'de açılıyor. ChatGPT ya da Claude uygulaması yüklüyse bağlantı o
   uygulamada açılabilir; istem yine panoda.
 - **Pano:** kod bloğundaki kopyala ve "Promptu kopyala" çalışıyor.

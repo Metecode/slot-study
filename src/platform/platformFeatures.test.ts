@@ -42,6 +42,7 @@ describe("platformFeatures", () => {
       reminders: false,
       notificationChannels: false,
       sameOriginPages: true,
+      aboutSettings: false,
     });
   });
 
@@ -56,6 +57,7 @@ describe("platformFeatures", () => {
       reminders: true,
       notificationChannels: true,
       sameOriginPages: false,
+      aboutSettings: true,
     });
   });
 
@@ -70,6 +72,7 @@ describe("platformFeatures", () => {
       reminders: true,
       notificationChannels: false,
       sameOriginPages: false,
+      aboutSettings: true,
     });
   });
 });
