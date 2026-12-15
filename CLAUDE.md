@@ -105,7 +105,7 @@ shadcn/ui bileşenleri ihtiyaç oldukça tek tek eklenir, toplu kurulmaz.
   yazılmaz, sistem tercihi değişince varsayılan izler. Eski ikili
   `fastMode` okunmuyor.
 - **Sayılar tek yerde:** `domain/motion.ts` (süre, dolgu, kademe, aşma,
-  bulanıklık, tık aralığı, çekme, web titreşimi). `spinTiming.ts`'te yalnızca mod mantığı:
+  bulanıklık, tık aralığı, çekme, web titreşimi, ses seti). `spinTiming.ts`'te yalnızca mod mantığı:
   `spinPlanFor(mod, oturumdaki sıra)`. Tam 1600/2200 ms (kategori/konu,
   20/27 dolgu satırı), Kısa 340/560 ms (4/7), ses ×0.6. Kısa'da
   oturumun (sayfa/uygulama açılışı, `spinKey === 1`) ilk çekişi tam.
@@ -151,6 +151,11 @@ shadcn/ui bileşenleri ihtiyaç oldukça tek tek eklenir, toplu kurulmaz.
   anahtara bağlı.
 - **Ses arayüzü** `audio/machineSound.ts`: `tick / spin / stop(reelIndex) / due`.
   Tık sınırı (38 ms) orada; sentez `sounds.ts`'te.
+- **Ses seti Mekanik:** yalnızca filtrelenmiş gürültü ve sinüs, hepsi tepeden
+  başlayan üstel sönüm. Bütün frekans, süre ve seviyeler `domain/motion.ts`'te.
+  Genel kazanç yok: seviyeler prototipteki gibi doğrudan çıkışa gider. Duruş
+  makaraya göre ayrışır (kategori pes, konu tiz). Ses kapalıyken context de
+  node da oluşmaz; `scan:review` doğrular.
 - **Efekt yalnızca fiziksel bir his ya da bilgi taşıyorsa eklenir.** Glow,
   parçacık, scale ile zıplama ve yeni gradyan yok (makaranın sönen kenarı
   gradyan değil, maske). Referans:
