@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import type { RefObject } from "react";
 
+import { TermsNotice } from "./TermsNotice";
 import styles from "./SignInPanel.module.css";
 
 /* ------------------------------------------------------------------ */
@@ -91,6 +92,7 @@ export function SignInPanel({ open, offline, id, panelRef, onLogin }: SignInPane
         <GithubIcon />
         GitHub ile devam et
       </button>
+      <TermsNotice />
     </div>
   );
 }
