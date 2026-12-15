@@ -235,6 +235,21 @@ async function checkFilter(browser, url) {
   await page.context().close();
 }
 
+/** Ses açılınca onay olarak konu makarasının duruş sesi çalar; kapatınca hiçbir şey. */
+async function checkSoundConfirmation(browser, url) {
+  console.log("Ses açma onayı");
+  const page = await openSeeded(browser, url, { mode: "off", settings: { soundEnabled: false } });
+  const speaker = page.getByRole("button", { name: "Makine sesi" });
+  const takeNotes = () => page.evaluate(() => window.__log.notes.splice(0));
+  await speaker.click();
+  const opened = await takeNotes();
+  check("açınca konu duruşu bir kez çalar", same(opened, [STOP_HZ[1]]), opened.join());
+  await speaker.click();
+  const closed = await takeNotes();
+  check("kapatınca ses çalmaz", closed.length === 0, closed.join());
+  await page.context().close();
+}
+
 async function main() {
   const server = await createServer({ logLevel: "error", clearScreen: false, server: { port: 5195 } });
   await server.listen();
@@ -261,6 +276,7 @@ async function main() {
     await run(browser, url, "Hareket azaltma + Tam", { mode: "full", reducedMotion: "reduce" }, { start: true, slide: false, stops: [category, topic], locks: 0 });
     await run(browser, url, "Tek kategori", { mode: "short", category: "docker" }, { ...moving, stops: [topic], locks: 1 });
     await checkMuted(browser, url);
+    await checkSoundConfirmation(browser, url);
     await checkFilter(browser, url);
   } finally {
     await browser.close();

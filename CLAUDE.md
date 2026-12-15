@@ -160,6 +160,9 @@ shadcn/ui bileşenleri ihtiyaç oldukça tek tek eklenir, toplu kurulmaz.
   anahtara bağlı.
 - **Ses arayüzü** `audio/machineSound.ts`: `tick / spin / stop(reelIndex) / due`.
   Tık sınırı (38 ms) orada; sentez `sounds.ts`'te.
+- **Ses açma onayı `stop(1)`** (`useSettings.changeSound`), `spin` değil:
+  başlangıç sesi ~17 dB daha kısık, duymayan kullanıcı sesi bozuk sanırdı.
+  İki anahtar da (hoparlör, Ayarlar) aynı sesi çalar.
 - **Ses seti Mekanik:** yalnızca filtrelenmiş gürültü ve sinüs, hepsi tepeden
   başlayan üstel sönüm. Bütün frekans, süre ve seviyeler `domain/motion.ts`'te.
   Genel kazanç yok: seviyeler prototipteki gibi doğrudan çıkışa gider. Duruş
