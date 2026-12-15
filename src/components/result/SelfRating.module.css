@@ -72,8 +72,8 @@
 }
 
 /*
-  Seçilen düğme dolar; tur CHOICE_HOLD_MS sonra kapanır. Geçiş süresi
-  yukarıdaki transition'dan geliyor, anında atlamıyor.
+  Seçilen düğme dolar; panel seçim okunacak kadar ekranda kalır
+  (stageExit.ts). Geçiş süresi yukarıdaki transition'dan geliyor, anında atlamıyor.
 */
 .ratingButton[data-chosen="true"] {
   color: var(--accent-ink);

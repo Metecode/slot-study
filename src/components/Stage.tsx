@@ -2,6 +2,7 @@ import type { CSSProperties, ReactNode } from "react";
 
 import { QuestionCard } from "./QuestionCard";
 import { ResultPanel } from "./result/ResultPanel";
+import { exitStepOf } from "./stageExit";
 import { useExitTransition } from "../hooks/useExitTransition";
 import type { Review } from "../domain/drawTiers";
 import { QUESTION_ENTER_MS, QUESTION_ENTER_OFFSET_PX } from "../domain/motion";
@@ -58,9 +59,6 @@ function stageKey(stage: StageItem | null): string {
   return stage ? `${stage.kind}:${stage.question.id}` : "none";
 }
 
-/** Stage.module.css'teki çıkış süresiyle (--dur-base) aynı olmalı. */
-const EXIT_MS = 240;
-
 const QUESTION_ENTER_VARS = {
   "--question-enter-ms": `${QUESTION_ENTER_MS}ms`,
   "--question-enter-offset": `${QUESTION_ENTER_OFFSET_PX}px`,
@@ -80,7 +78,9 @@ export type StageProps = {
 export function Stage({ state, animateQuestion, onSubmit, onPass, onRate, lastAnswer }: StageProps) {
   const stage = stageOf(state);
   const key = stageKey(stage);
-  const exiting = useExitTransition(key, stage, EXIT_MS);
+  const exiting = useExitTransition(key, stage, (leaving) =>
+    exitStepOf(leaving?.kind ?? null, state.phase),
+  );
 
   function render(item: StageItem): ReactNode {
     if (item.kind === "question") {
@@ -110,15 +110,17 @@ export function Stage({ state, animateQuestion, onSubmit, onPass, onRate, lastAn
   return (
     <div className={styles.stage} style={QUESTION_ENTER_VARS}>
       {/* Çıkan katman önce yazılıyor: React key eşlemesi onu yerinde
-          tutsun, sönerken içeriği (yazılmış cevap) sıfırlanmasın. */}
-      {exiting && (
+          tutsun, sönerken içeriği (yazılmış cevap, yapılan seçim)
+          sıfırlanmasın. Beklerken (hold) ekran hiç değişmemiş gibidir;
+          inert olsaydı ekran okuyucu "Kaydedildi"yi duyurmazdı. */}
+      {exiting?.value && (
         <div
-          key={stageKey(exiting)}
+          key={stageKey(exiting.value)}
           className={styles.stageLayer}
-          data-state="exit"
-          inert
+          data-state={exiting.step === "hold" ? "enter" : "exit"}
+          inert={exiting.step === "fade"}
         >
-          {render(exiting)}
+          {render(exiting.value)}
         </div>
       )}
 
