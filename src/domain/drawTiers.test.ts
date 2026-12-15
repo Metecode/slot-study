@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 
-import { NEW_PER_DAY_WHILE_DUE, candidatesOf, introducedToday, isDue } from "./drawTiers";
+import { NEW_PER_DAY_WHILE_DUE, candidatesOf, introducedToday, isDue, reviewOf } from "./drawTiers";
 import type { Box, QuestionProgress } from "./progress";
 import type { Category, Question } from "./question";
 
@@ -58,6 +58,22 @@ function seen(questionId: string, box: Box, seenAt: Date, firstAt?: Date): Quest
     : [];
   return { questionId, box, lastSeenAt: seenAt.toISOString(), attempts };
 }
+
+describe("reviewOf", () => {
+  const now = () => local(2026, 3, 10, 12);
+
+  it("görülmüş ve zamanı gelmiş soruda kutuyu döndürür", () => {
+    expect(reviewOf(seen("a", 2, local(2026, 3, 8, 20)), now())).toEqual({ box: 2 });
+  });
+
+  it("ilk kez görülen soru tekrar değil", () => {
+    expect(reviewOf(undefined, now())).toBeNull();
+  });
+
+  it("zamanı gelmeden çekilen soru tekrar değil", () => {
+    expect(reviewOf(seen("a", 2, local(2026, 3, 9, 20)), now())).toBeNull();
+  });
+});
 
 describe("isDue", () => {
   it("tekrar günü 04:00'da gelir: 03:59'da henüz değil", () => {

@@ -1,5 +1,7 @@
 import { hydrateCategories } from "./categoryHydration";
 import { drawQuestion } from "./draw";
+import { reviewOf } from "./drawTiers";
+import type { Review } from "./drawTiers";
 import { applyAttempt } from "./leitner";
 import { SCHEMA_VERSION } from "./progress";
 import type { Attempt, QuestionProgress, SelfRating, Store } from "./progress";
@@ -20,6 +22,13 @@ export type Phase = "idle" | "spinning" | "answering" | "evaluated";
 export type SessionState = {
   phase: Phase;
   current: Question | null;
+  /**
+   * Çekilen soru bir tekrarsa kutusu, değilse null. Çekiliş anında
+   * sabitlenir: tur ortasındaki senkron ya da gün dönümü (04:00)
+   * değiştirmez. Tur kapanınca da kalır, sonraki SPIN yeniler: makara
+   * o soruyu göstermeye devam ediyor.
+   */
+  review: Review | null;
   evaluation: Evaluation | null;
   passed: boolean;
   progress: Record<string, QuestionProgress>;
@@ -70,6 +79,7 @@ export function initialSessionState(): SessionState {
   return {
     phase: "idle",
     current: null,
+    review: null,
     evaluation: null,
     passed: false,
     progress: {},
@@ -160,6 +170,7 @@ export function sessionReducer(
         ...state,
         phase: "spinning",
         current: next,
+        review: reviewOf(state.progress[next.id], action.now),
         evaluation: null,
         passed: false,
       };

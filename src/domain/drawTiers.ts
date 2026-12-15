@@ -1,5 +1,5 @@
 import { dueAtOf } from "./leitner";
-import type { QuestionProgress } from "./progress";
+import type { Box, QuestionProgress } from "./progress";
 import type { Question } from "./question";
 import { studyDayStart } from "./studyDay";
 
@@ -47,6 +47,17 @@ export function isDue(progress: QuestionProgress, now: Date): boolean {
   if (due === undefined || !Number.isFinite(due)) return true;
 
   return due <= now.getTime();
+}
+
+/** Gelen soru bir tekrar: daha önce görülmüş ve zamanı gelmiş. */
+export type Review = {
+  /** Çekiliş anındaki kutusu. */
+  box: Box;
+};
+
+/** Soru tekrar zamanı gelmiş bir soruysa kutusu; ilk kez görülüyorsa ya da erken geldiyse null. */
+export function reviewOf(entry: QuestionProgress | undefined, now: Date): Review | null {
+  return entry !== undefined && isDue(entry, now) ? { box: entry.box } : null;
 }
 
 /**
