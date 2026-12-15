@@ -9,6 +9,7 @@ import { reelLabel } from "./reelLabel";
 import { SkipLayer } from "./SkipLayer";
 import { SpinControls } from "./SpinControls";
 import { usePullToSpin } from "../hooks/usePullToSpin";
+import { useSpaceToSpin } from "../hooks/useSpaceToSpin";
 import { useSpinFeedback } from "../hooks/useSpinFeedback";
 import { CATEGORY_LABELS } from "../content/labels";
 import type { AnimationMode } from "../domain/progress";
@@ -248,6 +249,9 @@ export function Machine({
     feedback.spinStarted(nextPlan);
     onSpin();
   }
+
+  // Yalnızca başlangıç ekranında (soru yokken); sebebi useSpaceToSpin'de.
+  useSpaceToSpin(pullable && question === null, startSpin);
 
   /** Çalışan dönüşü sona atar; tamburlar yine birer kez oturur, sonuç aynı. */
   function finishSpin() {
