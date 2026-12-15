@@ -143,7 +143,8 @@
           <li>
             <strong>Toplanmayanlar:</strong> Cevap metnin hiçbir zaman gönderilmez, yalnızca uzunluğu gönderilir.
             Ad, e-posta, IP adresi ya da tarayıcı/cihaz bilgisi (User-Agent) saklanmaz; bu istekler için sunucu
-            erişim kaydı da tutulmaz.
+            erişim kaydı da tutulmaz. İstekler sunucumuza IP adresiyle birlikte Cloudflare üzerinden ulaşır (bkz.
+            <a href="#saklama-yeri-ve-paylasim">6. bölüm</a>).
           </li>
           <li><strong>Saklama:</strong> Olaylar 13 ay sonra otomatik olarak silinir.</li>
           <li>
@@ -229,7 +230,14 @@
           paylaşırız:
         </p>
         <ul>
-          <li><strong>Netcup GmbH (Almanya):</strong> barındırma.</li>
+          <li>
+            <strong>Netcup GmbH (Almanya):</strong> barındırma. Hesap ve senkron verileri, sunucu kayıtları ve
+            kullanım olayları burada saklanır.
+          </li>
+          <li>
+            <strong>Cloudflare, Inc. (ABD):</strong> DDoS koruması ve trafik yönlendirme. Web sürümünün ve kullanım
+            istatistiklerinin istekleri, IP adresiyle birlikte Cloudflare'den geçer.
+          </li>
           <li>
             <strong>GitHub, Inc. (ABD):</strong> yalnızca giriş yaptığında, kimlik doğrulama için. GitHub'ın kendi
             gizlilik politikası geçerlidir.
@@ -254,6 +262,10 @@
           hizmeti aldığımız Netcup GmbH'nin Nürnberg'deki
           (Almanya) sunucularında saklanır. Türkiye'den kullanıyorsan bu, kişisel verilerinin yurt dışına
           aktarılması anlamına gelir.
+        </p>
+        <p>
+          Web sürümünün ve kullanım istatistiklerinin istekleri, sunucumuza ulaşmadan önce IP adresinle birlikte
+          Cloudflare, Inc.'in (ABD) ağından geçer. Bu da yurt dışına aktarımdır.
         </p>
         <p>
           GitHub ile giriş yaptığında giriş işlemi GitHub, Inc.'in (ABD) sunucularında gerçekleşir: tarayıcın
