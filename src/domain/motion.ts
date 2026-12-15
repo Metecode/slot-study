@@ -42,6 +42,10 @@ export const PULL_RETURN_MS = 260;
 /** Makara durunca bandın kenarlığı accent'ten normale bu sürede döner. */
 export const BAND_LOCK_MS = 450;
 
+/** Soru kartının girişi: süre ve aşağıdan gelme mesafesi. */
+export const QUESTION_ENTER_MS = 250;
+export const QUESTION_ENTER_OFFSET_PX = 8;
+
 /** Kısa modda ses sürelerinin çarpanı. */
 export const SHORT_SOUND_SCALE = 0.6;
 

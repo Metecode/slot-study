@@ -43,6 +43,31 @@
   }
 }
 
+/*
+  Soru kartı beklemeden gelir: önünde sönen bir ekran yok, makara yeni
+  durdu. Kapalı modda ve hareket azaltmada hiç kaymaz.
+*/
+.stageLayer[data-state="enter"][data-kind="question"] {
+  animation: question-in var(--question-enter-ms) var(--ease-out) backwards;
+}
+
+@keyframes question-in {
+  from {
+    opacity: 0;
+    transform: translateY(var(--question-enter-offset));
+  }
+}
+
+.stageLayer[data-state="enter"][data-animate="false"] {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stageLayer[data-state="enter"][data-kind="question"] {
+    animation: none;
+  }
+}
+
 /* Çıkan ekran 8px yukarı kayıp söner ve yerinde kalır (forwards). */
 .stageLayer[data-state="exit"] {
   animation: screen-out var(--dur-base) var(--ease-in-out) forwards;

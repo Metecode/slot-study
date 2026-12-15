@@ -187,6 +187,7 @@ function Session({ store, warning, save }: SessionProps) {
         {/* Soru kartı ve sonuç ekranı burada; geçişi Stage yönetiyor. */}
         <Stage
           state={state}
+          animateQuestion={settings.effectiveAnimationMode !== "off"}
           onSubmit={handleSubmit}
           onPass={session.pass}
           onRate={handleRate}
