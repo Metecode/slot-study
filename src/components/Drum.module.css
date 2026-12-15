@@ -48,6 +48,19 @@
     inset -6px 0 10px -6px rgb(var(--well-rgb), 0.5);
 }
 
+/* Hareket bulanıklığının takıldığı katman; pencere boyunda, yalnızca dönerken filtreli. */
+.blurLayer {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+}
+
+.blurDefs {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+
 .strip {
   position: absolute;
   top: 0;

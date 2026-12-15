@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { REEL_OVERSHOOT_ROWS, REEL_TRAVEL_SHARE } from "./motion";
-import { reelPosition } from "./reelMotion";
+import { REEL_BLUR_MAX_PX, REEL_OVERSHOOT_ROWS, REEL_TRAVEL_SHARE } from "./motion";
+import { reelBlurPx, reelPosition, reelSpeed } from "./reelMotion";
 
 const END = 21;
 const STEPS = 1000;
@@ -35,5 +35,31 @@ describe("reelPosition", () => {
   it("geri oturma hedef satırdan çıkmaz: fazladan tık üretmez", () => {
     const settling = samples.slice(REEL_TRAVEL_SHARE * STEPS);
     expect(new Set(settling.map(Math.round))).toEqual(new Set([END]));
+  });
+});
+
+describe("reelSpeed", () => {
+  it("konumun sayısal türeviyle aynı", () => {
+    const duration = 1600;
+    const h = 1e-6;
+    const off = [0.1, 0.3, 0.6, 0.8, 0.88, 0.92, 0.97].filter((t) => {
+      const numeric = Math.abs(reelPosition(t + h, END) - reelPosition(t - h, END)) / (2 * h * duration);
+      return Math.abs(numeric - reelSpeed(t, END, duration)) > 1e-6;
+    });
+    expect(off).toEqual([]);
+  });
+
+  it("aşma noktasında ve duruşta sıfır", () => {
+    expect(reelSpeed(REEL_TRAVEL_SHARE, END, 1600)).toBeCloseTo(0, 10);
+    expect(reelSpeed(1, END, 1600)).toBe(0);
+  });
+});
+
+describe("reelBlurPx", () => {
+  it("hızla orantılı, 9 px'te kesilir", () => {
+    expect(REEL_BLUR_MAX_PX).toBe(9);
+    expect(reelBlurPx(0, 64)).toBe(0);
+    expect(reelBlurPx(0.02, 64)).toBeCloseTo(2 * reelBlurPx(0.01, 64), 10);
+    expect(reelBlurPx(1, 64)).toBe(9);
   });
 });

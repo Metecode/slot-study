@@ -1,7 +1,9 @@
-import { forwardRef, useImperativeHandle, useLayoutEffect, useMemo, useRef } from "react";
+import { forwardRef, useId, useImperativeHandle, useLayoutEffect, useMemo, useRef } from "react";
 
+import { reelBlurPx } from "../domain/reelMotion";
+import { REEL_BLUR_ENABLED } from "../platform/reelBlur";
 import styles from "./Drum.module.css";
-import { buildStrip, CENTER, stripTransform, visibleRows } from "./drumStrip";
+import { buildStrip, CENTER, stripTransform, VISIBLE_ROWS, visibleRows } from "./drumStrip";
 import type { VisibleRows } from "./drumStrip";
 import { startReelSpin } from "./reelSpin";
 import type { ReelSpin } from "./reelSpin";
@@ -83,6 +85,9 @@ export const Drum = forwardRef<DrumHandle, DrumProps>(function Drum(
 ) {
   const frozen = frozenLabel !== null;
   const stripRef = useRef<HTMLDivElement>(null);
+  const blurLayerRef = useRef<HTMLDivElement>(null);
+  const blurRef = useRef<SVGFEGaussianBlurElement>(null);
+  const blurId = useId();
   const spinRef = useRef<ReelSpin | null>(null);
 
   /** Şu an pencerede duran üç satır. Sonraki dönüş bunlardan başlar; ilk karede yazı değişmez. */
@@ -159,7 +164,13 @@ export const Drum = forwardRef<DrumHandle, DrumProps>(function Drum(
       return;
     }
 
+    const blurLayer = REEL_BLUR_ENABLED ? blurLayerRef.current : null;
+    const clearBlur = () => {
+      if (blurLayer) blurLayer.style.filter = "";
+    };
+
     const settle = () => {
+      clearBlur();
       visibleRef.current = visibleRows(items, winnerPos);
       latest.current.onSettle?.();
     };
@@ -172,11 +183,16 @@ export const Drum = forwardRef<DrumHandle, DrumProps>(function Drum(
 
     // Boyamadan önce başa alınır: ilk karede ekrandaki üç satır yerinde durur.
     strip.style.transform = stripTransform(0, total);
+    // Yalnızca bulanıklığın ölçüsü; konum ölçüme bağlı değil.
+    const rowHeight = blurLayer ? blurLayer.offsetHeight / VISIBLE_ROWS : 0;
+    if (blurLayer) blurLayer.style.filter = `url(#${blurId})`;
     const spin = startReelSpin({
       durationMs: latest.current.durationMs,
       endRows,
-      onFrame: (rows) => {
+      onFrame: (rows, rowsPerMs) => {
         strip.style.transform = stripTransform(rows, total);
+        const blur = reelBlurPx(rowsPerMs, rowHeight);
+        blurRef.current?.setAttribute("stdDeviation", `0 ${blur.toFixed(2)}`);
       },
       onRowPass: () => latest.current.onRowPass?.(),
       onDone: settle,
@@ -185,11 +201,12 @@ export const Drum = forwardRef<DrumHandle, DrumProps>(function Drum(
 
     return () => {
       spin.cancel();
+      clearBlur();
       if (spinRef.current === spin) spinRef.current = null;
       // İptal edilse bile şerit hedefte kalsın, pencere boş görünmesin.
       strip.style.transform = end;
     };
-  }, [spinKey, items, winnerPos, frozen, frozenLabel]);
+  }, [spinKey, items, winnerPos, frozen, frozenLabel, blurId]);
 
   if (frozen) {
     return (
@@ -205,18 +222,29 @@ export const Drum = forwardRef<DrumHandle, DrumProps>(function Drum(
 
   return (
     <div className={styles.window} aria-hidden="true">
-      <div ref={stripRef} className={styles.strip}>
-        {items.map((label, i) => (
-          <div
-            key={i}
-            className={
-              // Dönüş başlarken ortadaki satır da vurgulu kalır; ilk karede sönmesin.
-              i === winnerPos || i === CENTER ? `${styles.face} ${styles.mid}` : styles.face
-            }
-          >
-            <span className={styles.label}>{label}</span>
-          </div>
-        ))}
+      {REEL_BLUR_ENABLED && (
+        <svg className={styles.blurDefs} focusable="false">
+          {/* Bölge dikeyde pencereden taşar: kenarda bulanıklık boşlukla karışıp kararmasın. */}
+          <filter id={blurId} x="0" y="-20%" width="100%" height="140%" colorInterpolationFilters="sRGB">
+            <feGaussianBlur ref={blurRef} stdDeviation="0 0" />
+          </filter>
+        </svg>
+      )}
+      {/* Filtre şeride değil bu katmana takılır: şerit pencerenin on katı boyunda olabiliyor. */}
+      <div ref={blurLayerRef} className={styles.blurLayer}>
+        <div ref={stripRef} className={styles.strip}>
+          {items.map((label, i) => (
+            <div
+              key={i}
+              className={
+                // Dönüş başlarken ortadaki satır da vurgulu kalır; ilk karede sönmesin.
+                i === winnerPos || i === CENTER ? `${styles.face} ${styles.mid}` : styles.face
+              }
+            >
+              <span className={styles.label}>{label}</span>
+            </div>
+          ))}
+        </div>
       </div>
     </div>
   );

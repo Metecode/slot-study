@@ -1,4 +1,4 @@
-import { reelPosition } from "../domain/reelMotion";
+import { reelPosition, reelSpeed } from "../domain/reelMotion";
 
 /* ------------------------------------------------------------------ */
 /* Tek makaranın dönüşü — requestAnimationFrame döngüsü                 */
@@ -11,7 +11,8 @@ export type ReelSpinOptions = {
   durationMs: number;
   /** Şeridin duracağı yer, satır cinsinden. */
   endRows: number;
-  onFrame: (rows: number) => void;
+  /** rows: şeridin kayması; rowsPerMs: o anki hızı (bulanıklık için). */
+  onFrame: (rows: number, rowsPerMs: number) => void;
   /** Ödeme çizgisindeki satır değişti; karede en fazla bir kez. */
   onRowPass: () => void;
   /** Dönüş bitti ya da atlandı; tam bir kez. */
@@ -48,7 +49,7 @@ export function startReelSpin({
   function finish() {
     if (!active) return;
     end();
-    onFrame(endRows);
+    onFrame(endRows, 0);
     onDone();
   }
 
@@ -62,7 +63,7 @@ export function startReelSpin({
     }
 
     const rows = reelPosition(progress, endRows);
-    onFrame(rows);
+    onFrame(rows, reelSpeed(progress, endRows, durationMs));
 
     // Tık zamanlayıcıdan değil konumdan: sıklık hızı izler, atlanan
     // dönüşte kalan satırlar için tık yağmuru olmaz.

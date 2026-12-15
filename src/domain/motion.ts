@@ -19,6 +19,15 @@ export const REEL_TIMING = {
 export const REEL_OVERSHOOT_ROWS = 0.38;
 export const REEL_TRAVEL_SHARE = 0.84;
 
+/**
+ * Hareket bulanıklığı: dikey stdDeviation, bir referans karede geçilen
+ * yolun REEL_BLUR_PER_FRAME katı, en fazla REEL_BLUR_MAX_PX. Referans kare
+ * sabit (60 Hz): 120 Hz ekranda aynı hız aynı bulanıklığı versin.
+ */
+export const REEL_BLUR_MAX_PX = 9;
+export const REEL_BLUR_PER_FRAME = 0.2;
+export const REEL_BLUR_FRAME_MS = 1000 / 60;
+
 /** Kolun inişi ve yerine dönüşü (Tam). */
 export const LEVER_PULL_MS = 165;
 export const LEVER_RECOVER_MS = 430;

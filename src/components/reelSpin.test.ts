@@ -33,13 +33,14 @@ describe("startReelSpin", () => {
   it("ilk kare geç gelse de şerit yerinden başlar", () => {
     const { onFrame } = spin();
     frame(5000);
-    expect(onFrame.mock.calls).toEqual([[0]]);
+    expect(onFrame).toHaveBeenCalledTimes(1);
+    expect(onFrame.mock.calls[0][0]).toBe(0);
   });
 
   it("süre dolunca tam hedefte durur ve bir kez bildirir", () => {
     const { onFrame, onDone } = spin();
     for (let now = 0; now <= 700; now += 16) frame(now);
-    expect(onFrame.mock.lastCall).toEqual([8]);
+    expect(onFrame.mock.lastCall).toEqual([8, 0]);
     expect(onDone).toHaveBeenCalledTimes(1);
     expect(queue.size).toBe(0);
   });
@@ -56,7 +57,7 @@ describe("startReelSpin", () => {
     reel.finish();
     reel.finish();
     frame(16);
-    expect(onFrame.mock.lastCall).toEqual([8]);
+    expect(onFrame.mock.lastCall).toEqual([8, 0]);
     expect(onDone).toHaveBeenCalledTimes(1);
     expect(onRowPass).not.toHaveBeenCalled();
   });

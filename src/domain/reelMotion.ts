@@ -1,4 +1,10 @@
-import { REEL_OVERSHOOT_ROWS, REEL_TRAVEL_SHARE } from "./motion";
+import {
+  REEL_BLUR_FRAME_MS,
+  REEL_BLUR_MAX_PX,
+  REEL_BLUR_PER_FRAME,
+  REEL_OVERSHOOT_ROWS,
+  REEL_TRAVEL_SHARE,
+} from "./motion";
 
 /* ------------------------------------------------------------------ */
 /* Makaranın hareketi — zamandan konuma, saf hesap                      */
@@ -35,4 +41,23 @@ export function reelPosition(progress: number, endRows: number): number {
   }
   const back = (t - REEL_TRAVEL_SHARE) / (1 - REEL_TRAVEL_SHARE);
   return endRows + REEL_OVERSHOOT_ROWS * (1 - easeInOutSine(back));
+}
+
+/** reelPosition'ın anlık hızı: satır/ms, yönsüz. Dönüşün sonunda 0. */
+export function reelSpeed(progress: number, endRows: number, durationMs: number): number {
+  const t = clamp01(progress);
+  if (t === 1 || !(durationMs > 0)) return 0;
+  if (t < REEL_TRAVEL_SHARE) {
+    const span = endRows + REEL_OVERSHOOT_ROWS;
+    return (span * 4 * (1 - t / REEL_TRAVEL_SHARE) ** 3) / (REEL_TRAVEL_SHARE * durationMs);
+  }
+  const settleShare = 1 - REEL_TRAVEL_SHARE;
+  const back = (t - REEL_TRAVEL_SHARE) / settleShare;
+  return (REEL_OVERSHOOT_ROWS * (Math.PI / 2) * Math.sin(Math.PI * back)) / (settleShare * durationMs);
+}
+
+/** Hıza göre dikey bulanıklık (stdDeviation, px). */
+export function reelBlurPx(rowsPerMs: number, rowHeightPx: number): number {
+  const pxPerFrame = rowsPerMs * rowHeightPx * REEL_BLUR_FRAME_MS;
+  return Math.min(REEL_BLUR_MAX_PX, pxPerFrame * REEL_BLUR_PER_FRAME);
 }
