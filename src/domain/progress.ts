@@ -75,7 +75,7 @@ export const storeSchema = z.object({
     animationMode: animationModeSchema.optional(),
     /**
      * Makine sesi. Varsayılan açık: ses makinenin hissinin parçası, kapatmak
-     * isteyen köşedeki düğmeyi görüyor. Tarayıcı zaten ilk kol çekişine
+     * isteyen köşedeki düğmeyi görüyor. Tarayıcı zaten ilk çevirmeye
      * kadar ses açmıyor, sayfa kendiliğinden ses çıkarmaz. Eski kayıtta
      * alan yok, default doldurur — kırıcı değil, schemaVersion artmıyor.
      */

@@ -1,7 +1,8 @@
-import { useRef } from "react";
+import { useEffect, useRef } from "react";
 
+import type { ReelIndex } from "../audio/machineSound";
+import { DUE_FEEDBACK_DELAY_MS, RESULT_FEEDBACK_GAP_MS } from "../domain/motion";
 import { createFeedbackGate } from "../domain/resultFeedback";
-import { RESULT_FEEDBACK_GAP_MS } from "../domain/spinTiming";
 import type { SpinPlan } from "../domain/spinTiming";
 import { haptics } from "../platform/haptics";
 import { useMachineSound } from "./useMachineSound";
@@ -10,20 +11,22 @@ import { useMachineSound } from "./useMachineSound";
 /* Dönüşün sesi ve titreşimi — moda göre, tek kapıdan                   */
 /*                                                                     */
 /* Hangi geri bildirimin çalacağını plan söyler (domain/spinTiming.ts): */
-/* Kapalı modda kol sesi, kol titreşimi ve tıklar yok. Sonuç (duruş)     */
+/* Kapalı modda başlangıç sesi, titreşimi ve tıklar yok. Sonuç (duruş)  */
 /* sesi ve titreşimi her modda var ama kapıdan geçer: iki tambur aynı    */
 /* anda durduğunda (atlama, Kapalı) bir kez çalar.                      */
 /* ------------------------------------------------------------------ */
 
 export type SpinFeedback = {
-  /** Kolun kullanıcı hareketinde: ses context'i burada açılır. */
+  /** Çeviren kullanıcı hareketinin içinde: ses context'i burada açılır. */
   unlock: () => void;
   /** Çekiliş bildirildi. */
-  leverPulled: (plan: SpinPlan) => void;
+  spinStarted: (plan: SpinPlan) => void;
   /** Satır tıkı; dinleyici yoksa undefined (Drum şeridi hiç izlemez). */
   rowPass: (plan: SpinPlan) => (() => void) | undefined;
   /** Bir tambur durdu. */
-  reelStopped: (plan: SpinPlan) => void;
+  reelStopped: (plan: SpinPlan, reelIndex: ReelIndex) => void;
+  /** Makaralar durdu ve gelen soru bir tekrar; her modda, duruştan az sonra çalar. */
+  reviewArrived: () => void;
 };
 
 export function useSpinFeedback(soundEnabled: boolean): SpinFeedback {
@@ -31,21 +34,32 @@ export function useSpinFeedback(soundEnabled: boolean): SpinFeedback {
   // Kapı oturum boyunca tek: aralık ölçüsü zaman, çekişler arası sıfırlamaya gerek yok.
   const gateRef = useRef(createFeedbackGate(RESULT_FEEDBACK_GAP_MS));
 
+  const dueTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  useEffect(() => () => clearTimeout(dueTimerRef.current), []);
+
   return {
     unlock: sound.unlock,
-    leverPulled(plan) {
-      if (!plan.leverFeedback) return;
-      // Ses ve titreşim aynı anda: kol çekişinin tek anı burası.
-      sound.lever(plan.soundScale);
-      haptics.leverPull();
+    spinStarted(plan) {
+      clearTimeout(dueTimerRef.current);
+      if (!plan.startFeedback) return;
+      // Ses ve titreşim aynı anda: dönüşün başladığı tek an burası.
+      sound.spin(plan.soundScale);
+      haptics.spinStart();
     },
     rowPass(plan) {
       return soundEnabled && plan.ticks ? sound.tick : undefined;
     },
-    reelStopped(plan) {
+    reelStopped(plan, reelIndex) {
       if (!gateRef.current(performance.now())) return;
-      sound.stop(plan.soundScale);
+      sound.stop(reelIndex, plan.soundScale);
       haptics.reelStop();
+    },
+    reviewArrived() {
+      clearTimeout(dueTimerRef.current);
+      dueTimerRef.current = setTimeout(() => {
+        sound.due();
+        haptics.notify();
+      }, DUE_FEEDBACK_DELAY_MS);
     },
   };
 }

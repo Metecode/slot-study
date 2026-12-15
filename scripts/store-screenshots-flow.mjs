@@ -3,6 +3,8 @@
 /* sayfa nereye kaydırılır. Tarayıcı ve dosya işleri store-screenshots. */
 /* ------------------------------------------------------------------ */
 
+import { spinButton, waitSpinReady } from "./lib/spinButton.mjs";
+
 /** Kodsuz soru: kısa, makine ve kart aynı ekrana sığıyor. */
 const PLAIN = {
   id: "react-usememo-vs-usecallback",
@@ -30,7 +32,7 @@ export const SCREENS = [
   {
     id: "01-home",
     run: async (page) => {
-      await leverReady(page);
+      await waitSpinReady(page);
     },
   },
   {
@@ -80,7 +82,7 @@ export const SCREENS = [
   {
     id: "07-settings",
     run: async (page) => {
-      await leverReady(page);
+      await waitSpinReady(page);
       await page.getByRole("button", { name: "Ayarlar" }).click();
     },
   },
@@ -90,11 +92,6 @@ const questionCard = (page) => page.locator("section").filter({ has: answerBox(p
 const answerBox = (page) => page.getByRole("textbox", { name: "Cevabın" });
 /** Sonuç ekranında verilen başlığı içeren kart. */
 const resultCard = (page, heading) => page.locator('[data-state="enter"] section').filter({ has: heading });
-
-async function leverReady(page) {
-  await page.getByRole("button", { name: "Kolu çek" }).waitFor();
-  await page.waitForFunction(() => !document.querySelector('button[aria-label="Kolu çek"]').disabled);
-}
 
 /*
   Soru seçimini sabitlemek: taze bir oturumda ilerleme yok, her sorunun
@@ -107,9 +104,9 @@ async function pull(page, { questions }, id) {
   const index = questions.findIndex((q) => q.id === id);
   if (index === -1) throw new Error(`${id} içerikte yok.`);
 
-  await leverReady(page);
+  await waitSpinReady(page);
   await page.evaluate((value) => (window.__storeRandom = value), (index + 0.5) / questions.length);
-  await page.getByRole("button", { name: "Kolu çek" }).click();
+  await spinButton(page).click();
   await answerBox(page).waitFor();
   await page.evaluate(() => delete window.__storeRandom);
 

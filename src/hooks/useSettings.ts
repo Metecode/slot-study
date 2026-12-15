@@ -1,7 +1,7 @@
 import { useLayoutEffect, useState } from "react";
 
 import { ensureAudioReady } from "../audio/audioContext";
-import { playLever } from "../audio/sounds";
+import { machineSound } from "../audio/machineSound";
 import type { AnimationMode, Store } from "../domain/progress";
 import { resolveAnimationMode } from "../domain/spinTiming";
 import { haptics } from "../platform/haptics";
@@ -51,8 +51,8 @@ export function useSettings(initial: Store["settings"]): Settings {
   /*
     Ses açılırken context de açılır: bu fonksiyon tıklamanın içinde
     çalışıyor, yani tarayıcının istediği kullanıcı hareketi tam burada.
-    Açık kayıtla gelen kullanıcıda ilk kol çekişi aynı işi görür.
-    Kol sesi onay olarak çalar: hem "ses açıldı" geri bildirimi (duymayan
+    Açık kayıtla gelen kullanıcıda ilk çevirme aynı işi görür.
+    Başlangıç sesi onay olarak çalar: hem "ses açıldı" geri bildirimi (duymayan
     kullanıcı sorunu hemen fark eder) hem de iOS'ta kilidi en güvenilir
     açan yol — hareketin içinde gerçekten ses çalmak. Tık bunun için fazla
     kısa ve kısıktı.
@@ -60,12 +60,12 @@ export function useSettings(initial: Store["settings"]): Settings {
   function changeSound(enabled: boolean) {
     if (enabled) {
       ensureAudioReady();
-      playLever();
+      machineSound.spin();
     }
     setSoundEnabled(enabled);
   }
 
-  // Açılınca bir kez titreşir: ses açılınca kol sesinin çalmasının karşılığı.
+  // Açılınca bir kez titreşir: ses açılınca başlangıç sesinin çalmasının karşılığı.
   function changeHaptics(enabled: boolean) {
     if (enabled) haptics.switchedOn();
     setHapticsEnabled(enabled);

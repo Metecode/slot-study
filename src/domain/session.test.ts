@@ -120,6 +120,33 @@ describe("geçersiz geçişler", () => {
   });
 });
 
+describe("review", () => {
+  const spin = (state: SessionState) =>
+    sessionReducer(state, { type: "SPIN", questions: [makeQuestion("q1")], now: NOW, rng: firstPick });
+  const entry = (lastSeenAt: string): QuestionProgress => ({ questionId: "q1", box: 3, lastSeenAt, attempts: [] });
+  const withEntry = (lastSeenAt: string) =>
+    makeState({ activeCategories: ["sql"], progress: { q1: entry(lastSeenAt) } });
+
+  it("zamanı gelmiş soruda kutuyu taşır; yeni ve erken gelen soruda null", () => {
+    expect(spin(withEntry("2026-03-01T10:00:00.000Z")).review).toEqual({ box: 3 });
+    expect(spin(withEntry("2026-04-01T08:00:00.000Z")).review).toBeNull();
+    expect(spin(makeState({ activeCategories: ["sql"] })).review).toBeNull();
+  });
+
+  it("tur ortasındaki senkron değiştirmez, tur kapanınca kalır, sonraki çekişte temizlenir", () => {
+    let state = spin(withEntry("2026-03-01T10:00:00.000Z"));
+    state = sessionReducer(state, { type: "SYNC_PROGRESS", progress: { q1: entry(NOW.toISOString()) } });
+    expect(state.review).toEqual({ box: 3 });
+
+    state = sessionReducer(state, { type: "SETTLE" });
+    state = sessionReducer(state, { type: "PASS" });
+    state = sessionReducer(state, { type: "RATE", rating: 0, answer: "", now: NOW });
+    expect(state.review).toEqual({ box: 3 });
+
+    expect(spin(state).review).toBeNull();
+  });
+});
+
 describe("TOGGLE_CATEGORY", () => {
   it("seçili olmayan kategoriyi ekler", () => {
     const next = sessionReducer(makeState(), {

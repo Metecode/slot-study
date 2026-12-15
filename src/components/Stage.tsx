@@ -1,8 +1,10 @@
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 
 import { QuestionCard } from "./QuestionCard";
 import { ResultPanel } from "./result/ResultPanel";
 import { useExitTransition } from "../hooks/useExitTransition";
+import type { Review } from "../domain/drawTiers";
+import { QUESTION_ENTER_MS, QUESTION_ENTER_OFFSET_PX } from "../domain/motion";
 import type { SessionState } from "../domain/session";
 import type { QuestionProgress, SelfRating } from "../domain/progress";
 import type { Evaluation, Question } from "../domain/question";
@@ -22,7 +24,7 @@ import styles from "./Stage.module.css";
  * dönüyor, sönmekte olan panelin gösterecek bir şeyi kalmıyordu.
  */
 type StageItem =
-  | { kind: "question"; question: Question; progress: QuestionProgress | null }
+  | { kind: "question"; question: Question; progress: QuestionProgress | null; review: Review | null }
   | {
       kind: "result";
       question: Question;
@@ -37,6 +39,7 @@ function stageOf(state: SessionState): StageItem | null {
       kind: "question",
       question: state.current,
       progress: state.progress[state.current.id] ?? null,
+      review: state.review,
     };
   }
   if (state.phase === "evaluated") {
@@ -58,8 +61,15 @@ function stageKey(stage: StageItem | null): string {
 /** Stage.module.css'teki çıkış süresiyle (--dur-base) aynı olmalı. */
 const EXIT_MS = 240;
 
+const QUESTION_ENTER_VARS = {
+  "--question-enter-ms": `${QUESTION_ENTER_MS}ms`,
+  "--question-enter-offset": `${QUESTION_ENTER_OFFSET_PX}px`,
+} as CSSProperties;
+
 export type StageProps = {
   state: SessionState;
+  /** false: soru kartı kaymadan, anında gelir (animasyon modu Kapalı). */
+  animateQuestion: boolean;
   onSubmit: (answer: string) => void;
   onPass: () => void;
   onRate: (rating: SelfRating) => void;
@@ -67,7 +77,7 @@ export type StageProps = {
   lastAnswer: string;
 };
 
-export function Stage({ state, onSubmit, onPass, onRate, lastAnswer }: StageProps) {
+export function Stage({ state, animateQuestion, onSubmit, onPass, onRate, lastAnswer }: StageProps) {
   const stage = stageOf(state);
   const key = stageKey(stage);
   const exiting = useExitTransition(key, stage, EXIT_MS);
@@ -79,6 +89,7 @@ export function Stage({ state, onSubmit, onPass, onRate, lastAnswer }: StageProp
           <QuestionCard
             question={item.question}
             progress={item.progress}
+            review={item.review}
             onSubmit={onSubmit}
             onPass={onPass}
           />
@@ -97,7 +108,7 @@ export function Stage({ state, onSubmit, onPass, onRate, lastAnswer }: StageProp
   }
 
   return (
-    <div className={styles.stage}>
+    <div className={styles.stage} style={QUESTION_ENTER_VARS}>
       {/* Çıkan katman önce yazılıyor: React key eşlemesi onu yerinde
           tutsun, sönerken içeriği (yazılmış cevap) sıfırlanmasın. */}
       {exiting && (
@@ -112,7 +123,13 @@ export function Stage({ state, onSubmit, onPass, onRate, lastAnswer }: StageProp
       )}
 
       {stage && (
-        <div key={key} className={styles.stageLayer} data-state="enter">
+        <div
+          key={key}
+          className={styles.stageLayer}
+          data-state="enter"
+          data-kind={stage.kind}
+          data-animate={stage.kind !== "question" || animateQuestion}
+        >
           {render(stage)}
         </div>
       )}

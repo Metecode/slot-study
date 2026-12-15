@@ -1,8 +1,10 @@
+import { NOISE_BUFFER_MS } from "../domain/motion";
+
 /* ------------------------------------------------------------------ */
 /* AudioContext — tembel, tek örnek, sessizce devre dışı kalabilir      */
 /*                                                                     */
 /* Tarayıcılar sesi ancak bir kullanıcı hareketinden sonra açıyor;      */
-/* context o hareketin içinde (kol çekme, ses düğmesi) oluşturulur ve   */
+/* context o hareketin içinde (Çevir, ses düğmesi) oluşturulur ve       */
 /* iOS Safari için resume() de aynı olayın içinde çağrılır. Olay        */
 /* dışında oluşturulan context "suspended" kalır ve hiç ses çıkmaz.     */
 /*                                                                     */
@@ -11,23 +13,15 @@
 /* yüzden her kullanıcı hareketinde durum yeniden kontrol edilir.       */
 /* ------------------------------------------------------------------ */
 
-/**
- * Genel ses seviyesi. Alet sesi arka planda kalsın ama duyulsun: 0.25'te
- * kısa tıklar dizüstü hoparlörlerinde kayboluyordu.
- */
-const MASTER_GAIN = 0.5;
-
-type AudioGraph = {
+export type AudioGraph = {
   context: AudioContext;
-  /** Bütün sesler buraya bağlanır; seviye tek yerden ayarlanır. */
-  master: GainNode;
   /** Gürültü tabanlı sesler için bir kez üretilen beyaz gürültü. */
   noise: AudioBuffer;
 };
 
 let graph: AudioGraph | null = null;
 /**
- * Sonuçlanmamış resume() sözü. O arada çalınan ses (kol sesi ilk
+ * Sonuçlanmamış resume() sözü. O arada çalınan ses (başlangıç sesi ilk
  * çekişte tam bu aralığa düşüyor) context açılınca birkaç ms geç çalar;
  * atmaktansa geç çalmak iyi. Boolean yerine söz: üst üste iki resume()
  * olduğunda ilkinin bitişi ikincisini "bitti" diye işaretlemesin.
@@ -43,12 +37,7 @@ function createGraph(): AudioGraph | null {
   try {
     const context = new AudioContext();
 
-    const master = context.createGain();
-    master.gain.value = MASTER_GAIN;
-    master.connect(context.destination);
-
-    // 0.25 sn yeter: en uzun gürültü sesi (kol) bunun yarısı kadar.
-    const length = Math.floor(context.sampleRate * 0.25);
+    const length = Math.floor((context.sampleRate * NOISE_BUFFER_MS) / 1000);
     const noise = context.createBuffer(1, length, context.sampleRate);
     const data = noise.getChannelData(0);
     for (let i = 0; i < length; i++) data[i] = Math.random() * 2 - 1;
@@ -59,7 +48,7 @@ function createGraph(): AudioGraph | null {
       });
     }
 
-    return { context, master, noise };
+    return { context, noise };
   } catch (error) {
     // Eski tarayıcı, kapatılmış Web Audio, sınırlı ortam: ses yok, uygulama var.
     // Kalıcı olarak vazgeçilmez; bir sonraki harekette yeniden denenir.
@@ -119,7 +108,7 @@ export function ensureAudioReady(): void {
  * sürdürüldüğü anda birikmiş seslerin hepsi birden çalardı; bu yüzden
  * askıdayken yalnızca bir resume() sürüyorsa kabul edilir. iOS'un
  * "interrupted" durumu da askı sayılır: yalnızca "suspended"a bakılsaydı
- * arka plandan dönüşteki ilk kol sesi atılırdı.
+ * arka plandan dönüşteki ilk başlangıç sesi atılırdı.
  */
 export function getRunningGraph(): AudioGraph | null {
   if (!graph) return null;

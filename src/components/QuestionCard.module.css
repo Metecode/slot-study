@@ -59,6 +59,15 @@
   border-radius: 999px;
 }
 
+/* Rozet değil düz metin; satırdaki rozetlerle aynı yazı çizgisinde. */
+.metaText {
+  align-self: center;
+  font-family: var(--mono);
+  font-size: var(--fs-mono-sm);
+  letter-spacing: 0.02em;
+  color: var(--text-dim);
+}
+
 .question {
   margin: 0;
   font-family: var(--sans);
@@ -129,7 +138,7 @@
   color: var(--warn);
 }
 
-/* Accent yalnızca kol topuzunda, anahtarda, birincil düğmede ve ödeme
+/* Accent yalnızca anahtarda, birincil düğmede ve ödeme
    çizgisinde; ipucu nötr kalır. */
 .hint {
   margin: 0;

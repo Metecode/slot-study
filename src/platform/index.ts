@@ -25,6 +25,15 @@ const native = isNativePlatform();
 /** Yalnızca Android'e özgü bayraklar için; o da dışa aktarılmaz. */
 const android = Capacitor.getPlatform() === "android";
 
+function canWebVibrate(): boolean {
+  return (
+    typeof navigator !== "undefined" &&
+    typeof navigator.vibrate === "function" &&
+    typeof matchMedia === "function" &&
+    matchMedia("(pointer: coarse)").matches
+  );
+}
+
 /**
  * Platforma göre açık/kapalı özellikler. Modül yüklenirken bir kez
  * hesaplanır; çalışma sırasında platform değişmez.
@@ -35,9 +44,11 @@ const android = Capacitor.getPlatform() === "android";
  *   denenmez.
  * - serviceWorker: Native'de varlıklar zaten paketin içinde; önbellek
  *   katmanı gereksiz ve güncellemeyi uygulama mağazası yapıyor.
- * - haptics: Native'de @capacitor/haptics ile titreşim ve Ayarlar'da
- *   "Titreşim" anahtarı. Web'de anahtar yok; kol çekişindeki kısa
- *   navigator.vibrate koşulsuz kalır (bkz. haptics.ts).
+ * - haptics: Titreşim ve Ayarlar'daki "Titreşim" anahtarı. Native'de her
+ *   zaman; web'de yalnızca navigator.vibrate olan dokunmatik tarayıcıda
+ *   (Android). Masaüstü Chrome'da vibrate var ama motor yok: anahtar
+ *   hiçbir şey yapmayan bir ayar olurdu.
+ * - hapticsPlugin: Titreşimi @capacitor/haptics mi veriyor (bkz. haptics.ts).
  * - reminders: Native'de yerel bildirimle tekrar hatırlatıcısı, Ayarlar'da
  *   anahtarı ve öneri kartı. Web'de hiçbiri yok (bkz. reminders.ts).
  * - notificationChannels: Bildirim kanalı yalnızca Android'de var. iOS
@@ -55,7 +66,8 @@ const android = Capacitor.getPlatform() === "android";
 export const platformFeatures = {
   auth: !native,
   serviceWorker: !native,
-  haptics: native,
+  haptics: native || canWebVibrate(),
+  hapticsPlugin: native,
   reminders: native,
   notificationChannels: android,
   sameOriginPages: !native,

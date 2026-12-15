@@ -21,11 +21,10 @@ class FakeAudioContext {
     FakeAudioContext.instances.push(this);
   }
 
-  createGain() {
-    return { gain: { value: 0 }, connect: vi.fn() };
-  }
+  bufferLengths: number[] = [];
 
   createBuffer(_channels: number, length: number) {
+    this.bufferLengths.push(length);
     return { getChannelData: () => new Float32Array(length) };
   }
 
@@ -66,6 +65,15 @@ describe("ensureAudioReady", () => {
 
     expect(FakeAudioContext.instances).toHaveLength(1);
     expect(FakeAudioContext.instances[0].resume).toHaveBeenCalledTimes(1);
+  });
+
+  it("yarım saniyelik gürültüyü bir kez üretir", async () => {
+    const { ensureAudioReady } = await loadModule();
+    ensureAudioReady();
+    ensureAudioReady();
+
+    const { bufferLengths, sampleRate } = FakeAudioContext.instances[0];
+    expect(bufferLengths.filter((length) => length > 1)).toEqual([sampleRate / 2]);
   });
 
   it("askıdayken sessiz kilit arabelleği çalar", async () => {

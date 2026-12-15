@@ -23,7 +23,7 @@ const RATINGS: ReadonlyArray<{ rating: Rating; label: string; shortcut: string }
 ];
 
 /**
- * Seçimden sonra kolun çekilmesine kadar geçen süre. Seçili durum ve
+ * Seçimden sonra turun kapanmasına kadar geçen süre. Seçili durum ve
  * "Kaydedildi" satırı bu arada görünür; kullanıcı neye bastığını ve
  * sonucunu okumadan ekran değişmesin.
  */

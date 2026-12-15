@@ -1,8 +1,12 @@
-import { forwardRef, useImperativeHandle, useLayoutEffect, useMemo, useRef } from "react";
+import { forwardRef, useId, useImperativeHandle, useLayoutEffect, useMemo, useRef } from "react";
 
-import { paylineRowIndex, parseTranslateY } from "../audio/reelTicks";
+import { reelBlurPx } from "../domain/reelMotion";
+import { REEL_BLUR_ENABLED } from "../platform/reelBlur";
 import styles from "./Drum.module.css";
-import { buildStrip, CENTER, stripTransform } from "./drumStrip";
+import { buildStrip, CENTER, LEAD_ROWS, restingRows, stripTransform, VISIBLE_ROWS } from "./drumStrip";
+import type { RestingRows } from "./drumStrip";
+import { startReelSpin } from "./reelSpin";
+import type { ReelSpin } from "./reelSpin";
 
 /* ------------------------------------------------------------------ */
 /* Tambur — dikey kayan şerit                                          */
@@ -13,19 +17,20 @@ import { buildStrip, CENTER, stripTransform } from "./drumStrip";
 /* masaüstünde de aynı şerit çalışıyor, dolayısıyla masaüstünde test   */
 /* edilen şey mobilde de aynı şey.                                     */
 /*                                                                     */
-/* Silindir hissi perspektiften değil, .window::after'daki üst-alt     */
-/* karartma gradyanından geliyor.                                      */
+/* Hareket requestAnimationFrame ile (reelSpin.ts); burası konumu      */
+/* şeride yazar.                                                       */
+/*                                                                     */
+/* Üst ve alt satırın sönmesi makinenin maskesinden geliyor.            */
 /* ------------------------------------------------------------------ */
-
-const OVERSHOOT_ROWS = 0.3;
-const OVERSHOOT_AT = 0.9;
-const EASE_SPIN = "cubic-bezier(.26,.84,.34,1)";
-const EASE_SETTLE = "cubic-bezier(.2,.72,.3,1)";
-
 
 export type DrumHandle = {
   /** Çalışan dönüşü sona atar; onSettle yine bir kez çağrılır. */
   finish(): void;
+  /**
+   * Duran şeridi yerinden `offsetPx` aşağı kaydırır. Sonraki dönüş bu
+   * konumdan başlar. Donmuş tambur yerinde kalır.
+   */
+  drag(offsetPx: number): void;
 };
 
 export type DrumProps = {
@@ -46,8 +51,8 @@ export type DrumProps = {
    * zaten hesaba katıyor (domain/spinTiming.ts resolveAnimationMode).
    */
   durationMs: number;
-  /** Hedefe varmadan kaç tur atılacağı. Tur = FACES satır (domain/reels.ts). */
-  turns: number;
+  /** Görünen üç satırla hedef arasındaki dolgu satırı (bkz. drumStrip.ts). */
+  fillRows: number;
   /**
    * Havuzda tek değer varsa o değer; yoksa null.
    * Doluyken tambur dönmez: dönüş, hepsi aynı yazan üç satırın kayması
@@ -61,23 +66,21 @@ export type DrumProps = {
    * çizgisinde var olmayan bir kategori–konu çifti oluşuyordu.
    */
   frozenLabel?: string | null;
+  /** Makara duruyor: kazanan satır ana yazı renginde. Dönerken öbürleri gibi soluk. */
+  stopped: boolean;
   onSettle?: () => void;
   /**
    * Dönüş sırasında ödeme çizgisindeki satır her değiştiğinde çağrılır
-   * (ses tıkı için). Verilmezse şerit hiç izlenmez. Dönüş başında
-   * okunur; dönüş ortasında verilmesi o dönüşü etkilemez.
+   * (ses tıkı için). Aralık sınırı ses modülünde (audio/machineSound.ts).
    */
   onRowPass?: () => void;
 };
 
-/**
- * Tek satır yüksekliğini piksel olarak okur. --row doğrudan okunamaz,
- * çözülmemiş metin döner. Yalnızca tık izleme kullanıyor; şeridin konumu
- * ölçüme bağlı değil (bkz. drumStrip.ts).
- */
-function readRowHeight(el: HTMLElement): number {
-  const h = Number.parseFloat(getComputedStyle(el).height);
-  return Number.isFinite(h) && h > 0 ? h : 0;
+/** Dönüş başlarken ortada duran satır da vurgulu kalır; ilk karede sönmesin. */
+function faceClass(index: number, winnerPos: number): string {
+  if (index === winnerPos) return `${styles.face} ${styles.mid} ${styles.winner}`;
+  if (index === LEAD_ROWS + CENTER) return `${styles.face} ${styles.mid}`;
+  return styles.face;
 }
 
 export const Drum = forwardRef<DrumHandle, DrumProps>(function Drum(
@@ -86,8 +89,9 @@ export const Drum = forwardRef<DrumHandle, DrumProps>(function Drum(
     targetIndex,
     spinKey,
     durationMs,
-    turns,
+    fillRows,
     frozenLabel = null,
+    stopped,
     onSettle,
     onRowPass,
   },
@@ -95,21 +99,25 @@ export const Drum = forwardRef<DrumHandle, DrumProps>(function Drum(
 ) {
   const frozen = frozenLabel !== null;
   const stripRef = useRef<HTMLDivElement>(null);
-  const faceRef = useRef<HTMLDivElement>(null);
-  const animationRef = useRef<Animation | null>(null);
+  const blurLayerRef = useRef<HTMLDivElement>(null);
+  const blurRef = useRef<SVGFEGaussianBlurElement>(null);
+  const blurId = useId();
+  const spinRef = useRef<ReelSpin | null>(null);
 
-  /** Şu an ortada duran etiket. Sonraki dönüşün başlangıcı bu olur. */
-  const restLabelRef = useRef<string>(labels[targetIndex] ?? "");
+  /** Şu an duran satırlar. Sonraki dönüş bunlardan başlar; ilk karede yazı değişmez. */
+  const restingRef = useRef<RestingRows>([null, null, null, null]);
+  /** Aşağı çekilen şeridin yerinden uzaklığı, satır cinsinden. */
+  const draggedRowsRef = useRef(0);
   const lastSpunKeyRef = useRef<number | null>(null);
 
-  const latest = useRef({ targetIndex, durationMs, turns, onSettle, onRowPass });
-  latest.current = { targetIndex, durationMs, turns, onSettle, onRowPass };
+  const latest = useRef({ targetIndex, durationMs, fillRows, onSettle, onRowPass });
+  latest.current = { targetIndex, durationMs, fillRows, onSettle, onRowPass };
 
   /**
    * Şerit spinKey ya da labels değişince yeniden kurulur. Dönüş bittikten
    * sonra yerinde bırakılır — sıfırlamak, kazananın bir kare boyunca
-   * kaybolmasına yol açardı. turns bilerek bağımlılık değil: dönüş
-   * sürerken hızlı mod açılırsa şerit yeniden kurulup animasyon iptal
+   * kaybolmasına yol açardı. fillRows bilerek bağımlılık değil: dönüş
+   * sürerken mod değişirse şerit yeniden kurulup animasyon iptal
    * olur, tur hiç kapanmazdı.
    */
   const { items, winnerPos } = useMemo(
@@ -117,11 +125,11 @@ export const Drum = forwardRef<DrumHandle, DrumProps>(function Drum(
       buildStrip(
         labels,
         latest.current.targetIndex,
-        latest.current.turns,
-        restLabelRef.current,
+        latest.current.fillRows,
+        restingRef.current,
       ),
     // spinKey gövdede okunmuyor ama bilerek bağımlılık: aynı etiketlerle
-    // gelen yeni dönüş de şeridi ekrandaki dinlenme etiketinden kurmalı.
+    // gelen yeni dönüş de şeridi ekranda görünen satırlardan kurmalı.
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [spinKey, labels],
   );
@@ -130,14 +138,24 @@ export const Drum = forwardRef<DrumHandle, DrumProps>(function Drum(
     ref,
     () => ({
       finish() {
-        animationRef.current?.finish();
+        spinRef.current?.finish();
+      },
+      drag(offsetPx) {
+        const strip = stripRef.current;
+        if (frozen || !strip) return;
+        const rowHeight = strip.offsetHeight / items.length;
+        draggedRowsRef.current = rowHeight > 0 ? offsetPx / rowHeight : 0;
+        strip.style.transform = stripTransform(winnerPos - CENTER - draggedRowsRef.current, items.length);
       },
     }),
-    [],
+    [frozen, items, winnerPos],
   );
 
   useLayoutEffect(() => {
-    // Donmuş tamburun şeridi hiç kurulmuyor; yalnızca dinlenme etiketi
+    const draggedRows = draggedRowsRef.current;
+    draggedRowsRef.current = 0;
+
+    // Donmuş tamburun şeridi hiç kurulmuyor; yalnızca ortadaki etiket
     // güncel tutuluyor ki havuz büyüyüp dönüş geri geldiğinde ilk kare
     // ekrandaki yazıyı değiştirmesin.
     if (frozen) {
@@ -146,14 +164,13 @@ export const Drum = forwardRef<DrumHandle, DrumProps>(function Drum(
       // önceki dönüşten kalan öteleme temizlenmezse donmuş satır
       // pencerenin dışında duruyor.
       if (stripRef.current) stripRef.current.style.transform = "";
-      restLabelRef.current = frozenLabel ?? "";
+      restingRef.current = [null, null, frozenLabel, null];
       lastSpunKeyRef.current = spinKey;
       return;
     }
 
     const strip = stripRef.current;
-    const face = faceRef.current;
-    if (!strip || !face) return;
+    if (!strip) return;
 
     // Konum satır cinsinden; pikseli tarayıcı o anki satır yüksekliğiyle
     // çözer. Boyut değişince (döndürme, pencere) dönüş sırasında bile doğru.
@@ -169,22 +186,18 @@ export const Drum = forwardRef<DrumHandle, DrumProps>(function Drum(
     // filtre değişip şerit yeniden kurulduysa) dönüş tekrarlanmaz.
     if (isFirstMount || alreadySpun) {
       strip.style.transform = end;
-      restLabelRef.current = items[winnerPos] ?? "";
+      restingRef.current = restingRows(items, winnerPos);
       return;
     }
 
-    let settled = false;
-    let watchFrame: number | null = null;
-    const stopWatching = () => {
-      if (watchFrame !== null) cancelAnimationFrame(watchFrame);
-      watchFrame = null;
+    const blurLayer = REEL_BLUR_ENABLED ? blurLayerRef.current : null;
+    const clearBlur = () => {
+      if (blurLayer) blurLayer.style.filter = "";
     };
 
     const settle = () => {
-      if (settled) return;
-      settled = true;
-      stopWatching();
-      restLabelRef.current = items[winnerPos] ?? "";
+      clearBlur();
+      restingRef.current = restingRows(items, winnerPos);
       latest.current.onSettle?.();
     };
 
@@ -194,54 +207,35 @@ export const Drum = forwardRef<DrumHandle, DrumProps>(function Drum(
       return;
     }
 
-    const animation = strip.animate(
-      [
-        { transform: stripTransform(0, total), easing: EASE_SPIN, offset: 0 },
-        {
-          transform: stripTransform(endRows + OVERSHOOT_ROWS, total),
-          easing: EASE_SETTLE,
-          offset: OVERSHOOT_AT,
-        },
-        { transform: end, offset: 1 },
-      ],
-      { duration: latest.current.durationMs, fill: "forwards" },
-    );
-
-    animationRef.current = animation;
-    animation.onfinish = settle;
-
-    /*
-      Satır izleme: her karede şeridin o anki ötelemesi okunur, ödeme
-      çizgisindeki satır değiştiyse bildirilir. Zamanlayıcı yerine konum:
-      tık sıklığı dönüş hızını kendiliğinden izler, finish() ile atlanan
-      dönüşte de kalan satırlar için tık yağmuru olmaz — izleme settle'da
-      durur. getComputedStyle her karede stil hesaplatır; yalnızca
-      dinleyen varken ve dönüş sürerken çalıştığı için kabul edilebilir.
-    */
-    if (latest.current.onRowPass) {
-      let lastRow = CENTER;
-      const watch = () => {
-        // Satır yüksekliği her karede okunur: dönüş sırasında boyut
-        // değişirse tık hesabı eski yükseklikle kalmasın.
-        const y = parseTranslateY(getComputedStyle(strip).transform);
-        const current = paylineRowIndex(y, readRowHeight(face), CENTER);
-        if (current !== lastRow) {
-          lastRow = current;
-          latest.current.onRowPass?.();
-        }
-        watchFrame = requestAnimationFrame(watch);
-      };
-      watchFrame = requestAnimationFrame(watch);
-    }
+    // Boyamadan önce başa alınır: ilk karede ekrandaki satırlar yerinde durur.
+    // Şerit çekilip bırakıldıysa çekildiği yerde.
+    const startRows = LEAD_ROWS - draggedRows;
+    strip.style.transform = stripTransform(startRows, total);
+    // Yalnızca bulanıklığın ölçüsü; konum ölçüme bağlı değil.
+    const rowHeight = blurLayer ? blurLayer.offsetHeight / VISIBLE_ROWS : 0;
+    if (blurLayer) blurLayer.style.filter = `url(#${blurId})`;
+    const spin = startReelSpin({
+      durationMs: latest.current.durationMs,
+      startRows,
+      endRows,
+      onFrame: (rows, rowsPerMs) => {
+        strip.style.transform = stripTransform(rows, total);
+        const blur = reelBlurPx(rowsPerMs, rowHeight);
+        blurRef.current?.setAttribute("stdDeviation", `0 ${blur.toFixed(2)}`);
+      },
+      onRowPass: () => latest.current.onRowPass?.(),
+      onDone: settle,
+    });
+    spinRef.current = spin;
 
     return () => {
-      stopWatching();
-      animation.cancel();
-      if (animationRef.current === animation) animationRef.current = null;
+      spin.cancel();
+      clearBlur();
+      if (spinRef.current === spin) spinRef.current = null;
       // İptal edilse bile şerit hedefte kalsın, pencere boş görünmesin.
       strip.style.transform = end;
     };
-  }, [spinKey, items, winnerPos, frozen, frozenLabel]);
+  }, [spinKey, items, winnerPos, frozen, frozenLabel, blurId]);
 
   if (frozen) {
     return (
@@ -257,18 +251,31 @@ export const Drum = forwardRef<DrumHandle, DrumProps>(function Drum(
 
   return (
     <div className={styles.window} aria-hidden="true">
-      <div ref={stripRef} className={styles.strip}>
-        {items.map((label, i) => (
-          <div
-            key={i}
-            ref={i === 0 ? faceRef : undefined}
-            className={
-              i === winnerPos ? `${styles.face} ${styles.mid}` : styles.face
-            }
-          >
-            <span className={styles.label}>{label}</span>
-          </div>
-        ))}
+      {REEL_BLUR_ENABLED && (
+        <svg className={styles.blurDefs} focusable="false">
+          {/* Bölge dikeyde pencereden taşar: kenarda bulanıklık boşlukla karışıp kararmasın. */}
+          <filter id={blurId} x="0" y="-20%" width="100%" height="140%" colorInterpolationFilters="sRGB">
+            <feGaussianBlur ref={blurRef} stdDeviation="0 0" />
+          </filter>
+        </svg>
+      )}
+      {/* Filtre şeride değil bu katmana takılır: şerit pencerenin on katı boyunda olabiliyor. */}
+      <div ref={blurLayerRef} className={styles.blurLayer}>
+        <div
+          ref={stripRef}
+          className={styles.strip}
+          data-stopped={stopped}
+          data-animated={durationMs > 0}
+        >
+          {items.map((label, i) => (
+            <div
+              key={i}
+              className={faceClass(i, winnerPos)}
+            >
+              <span className={styles.label}>{label}</span>
+            </div>
+          ))}
+        </div>
       </div>
     </div>
   );

@@ -1,4 +1,4 @@
-import { RESULT_FEEDBACK_GAP_MS, WEB_LEVER_VIBRATE_MS } from "../domain/spinTiming";
+import { RESULT_FEEDBACK_GAP_MS, WEB_VIBRATION_MS } from "../domain/motion";
 import { platformFeatures } from "./index";
 
 /* ------------------------------------------------------------------ */
@@ -6,31 +6,31 @@ import { platformFeatures } from "./index";
 /* ------------------------------------------------------------------ */
 
 /*
-  Uygulama kodu eklentiyi doğrudan çağırmaz; olayın adını söyler
-  (leverPull, reelStop...), hangi titreşimin verileceğine burası karar
-  verir.
+  Uygulama kodu eklentiyi ya da navigator.vibrate'i doğrudan çağırmaz;
+  olayın adını söyler (spinStart, reelStop...), hangi darbenin verileceğine
+  burası, darbenin nasıl üretileceğine adapter karar verir:
 
-  Native'de @capacitor/haptics ilk çağrıda dinamik import ile yüklenir:
-  web bundle'ına ve precache'e girmez (bkz. vite.config.ts). Web'de
-  eklenti hiç yüklenmez. Web'deki tek titreşim kol çekişindeki kısa
-  navigator.vibrate: Ayarlar'da anahtar yalnızca native'de görünüyor,
-  web titreşimi bu yüzden ayara bağlı değil, koşulsuz.
+  - Native: @capacitor/haptics. İlk darbede dinamik import ile yüklenir;
+    web bundle'ına ve precache'e girmez (bkz. vite.config.ts).
+  - Web: navigator.vibrate, yalnızca dokunmatik cihazda ve varsa
+    (platformFeatures.haptics). Süreler domain/motion.ts'te.
+  - Öbür durumlarda hiçbir şey: iOS Safari'de vibrate yok, masaüstünde
+    motor yok.
 
-  Haptik asla akışı bozmaz: çağıran hiçbir şey beklemez, eklentinin ya da
-  importun hatası yutulur, yalnızca geliştirmede console'a yazılır.
+  Haptik asla akışı bozmaz: çağıran hiçbir şey beklemez, hata yutulur,
+  yalnızca geliştirmede console'a yazılır.
 */
+
+/** notification: sonuca dikkat çeken iki darbelik örüntü. */
+export type HapticPulse = "light" | "medium" | "notification";
+
+type HapticsAdapter = { play: (pulse: HapticPulse) => void };
+
+function report(error: unknown): void {
+  if (import.meta.env.DEV) console.warn("[haptics]", error);
+}
 
 type HapticsModule = typeof import("@capacitor/haptics");
-type Impact = "light" | "medium";
-
-/*
-  Süreler domain/spinTiming.ts'te: web kol titreşimi ve tambur duruşunun
-  önceki titreşimden en az ne kadar sonra gelebileceği (iki tambur aynı
-  karede durunca darbeler üst üste binip tek bir vızıltıya dönüşüyordu).
-*/
-
-let enabled = true;
-let lastImpactAt = Number.NEGATIVE_INFINITY;
 let pluginPromise: Promise<HapticsModule> | null = null;
 
 function loadPlugin(): Promise<HapticsModule> {
@@ -42,59 +42,83 @@ function loadPlugin(): Promise<HapticsModule> {
   return pluginPromise;
 }
 
-function report(error: unknown): void {
-  if (import.meta.env.DEV) console.warn("[haptics]", error);
+const nativeHaptics: HapticsAdapter = {
+  play(pulse) {
+    loadPlugin()
+      .then(({ Haptics, ImpactStyle, NotificationType }) =>
+        pulse === "notification"
+          ? Haptics.notification({ type: NotificationType.Success })
+          : Haptics.impact({ style: pulse === "light" ? ImpactStyle.Light : ImpactStyle.Medium }),
+      )
+      .catch(report);
+  },
+};
+
+const webHaptics: HapticsAdapter = {
+  play(pulse) {
+    try {
+      navigator.vibrate(WEB_VIBRATION_MS[pulse]);
+    } catch (error) {
+      // Bazı tarayıcılar izinsiz bağlamda (ör. iframe) fırlatabilir.
+      report(error);
+    }
+  },
+};
+
+const noHaptics: HapticsAdapter = { play() {} };
+
+function selectAdapter(): HapticsAdapter {
+  if (platformFeatures.hapticsPlugin) return nativeHaptics;
+  return platformFeatures.haptics ? webHaptics : noHaptics;
 }
+
+const adapter = selectAdapter();
+
+let enabled = true;
+let lastPulseAt = Number.NEGATIVE_INFINITY;
 
 /** Ayara bakmadan titreşir; ayar kontrolü çağıranda. */
-function impact(kind: Impact): void {
-  lastImpactAt = Date.now();
-  loadPlugin()
-    .then(({ Haptics, ImpactStyle }) =>
-      Haptics.impact({ style: kind === "light" ? ImpactStyle.Light : ImpactStyle.Medium }),
-    )
-    .catch(report);
-}
-
-function webVibrate(ms: number): void {
-  try {
-    navigator.vibrate?.(ms);
-  } catch {
-    // Bazı tarayıcılar izinsiz bağlamda (ör. iframe) fırlatabilir; sessizce yut.
-  }
+function play(pulse: HapticPulse): void {
+  lastPulseAt = Date.now();
+  adapter.play(pulse);
 }
 
 export const haptics = {
-  /** Kol çekildi; kol sesiyle aynı anda çağrılır. */
-  leverPull(): void {
-    if (!platformFeatures.haptics) {
-      webVibrate(WEB_LEVER_VIBRATE_MS);
-      return;
-    }
-    if (enabled) impact("medium");
+  /** Dönüş başladı; başlangıç sesiyle aynı anda çağrılır. */
+  spinStart(): void {
+    if (enabled) play("medium");
+  },
+
+  /** Aşağı çekmede eşik geçildi: bırakılırsa çevirir. */
+  pullArmed(): void {
+    if (enabled) play("light");
   },
 
   /** Dönen bir tambur durdu; duruş sesiyle aynı anda çağrılır. */
   reelStop(): void {
-    if (!platformFeatures.haptics || !enabled) return;
-    if (Date.now() - lastImpactAt < RESULT_FEEDBACK_GAP_MS) return;
-    impact("light");
+    if (!enabled) return;
+    // İki tambur aynı karede durunca darbeler üst üste binip tek bir vızıltıya dönüşüyordu.
+    if (Date.now() - lastPulseAt < RESULT_FEEDBACK_GAP_MS) return;
+    play("light");
   },
 
   /** Öz-değerlendirme seçildi; üç seçenekte aynı, kaydın alındığını söyler. */
   rated(): void {
-    if (!platformFeatures.haptics || !enabled) return;
-    impact("light");
+    if (enabled) play("light");
+  },
+
+  /** Sonuca dikkat çeken bildirim. */
+  notify(): void {
+    if (enabled) play("notification");
   },
 
   /**
    * Titreşim anahtarı açıldı: kullanıcı çalıştığını hemen hissetsin (ses
-   * açılınca kol sesinin çalması gibi). Ayar henüz eşitlenmemiş olabilir,
-   * bu yüzden ona bakmaz.
+   * açılınca başlangıç sesinin çalması gibi). Ayar henüz eşitlenmemiş
+   * olabilir, bu yüzden ona bakmaz.
    */
   switchedOn(): void {
-    if (!platformFeatures.haptics) return;
-    impact("medium");
+    play("medium");
   },
 
   /** Kullanıcının tercihi; App her değişimde eşitler. */

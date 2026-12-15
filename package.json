@@ -22,6 +22,8 @@
     "test:watch": "vitest",
     "scan:layout": "node scripts/scan-layout.mjs",
     "scan:reels": "node scripts/scan-reels.mjs",
+    "scan:spin": "node scripts/scan-spin-input.mjs",
+    "scan:review": "node scripts/scan-review.mjs",
     "icons": "node scripts/generate-icons.mjs",
     "store:screenshots": "node scripts/store-screenshots.mjs",
     "feature-graphic": "node scripts/generate-feature-graphic.mjs",

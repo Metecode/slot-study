@@ -1,7 +1,8 @@
 import { useCallback, useLayoutEffect, useRef } from "react";
 
 import { ensureAudioReady } from "../audio/audioContext";
-import { playLever, playStop, playTick } from "../audio/sounds";
+import { machineSound } from "../audio/machineSound";
+import type { MachineSound, ReelIndex } from "../audio/machineSound";
 
 /* ------------------------------------------------------------------ */
 /* Makine sesinin React tarafı: açık/kapalı kontrolü tek yerde         */
@@ -12,19 +13,15 @@ import { playLever, playStop, playTick } from "../audio/sounds";
 /* Drum'a giden geri çağrılar yeniden oluşmaz.                         */
 /* ------------------------------------------------------------------ */
 
-export type MachineSound = {
+export type MachineSoundControls = MachineSound & {
   /**
-   * Kolun kullanıcı hareketinde (pointerup, keydown) çağrılır: context burada
-   * açılır. Ses varsayılan açık olduğu için çoğu kullanıcıda ilk kilit burası.
+   * Çeviren kullanıcı hareketinde (click, keydown, pointerup) çağrılır: context
+   * burada açılır. Ses varsayılan açık olduğu için çoğu kullanıcıda ilk kilit burası.
    */
   unlock: () => void;
-  /** scale: süre çarpanı (domain/spinTiming.ts soundScale). */
-  lever: (scale?: number) => void;
-  tick: () => void;
-  stop: (scale?: number) => void;
 };
 
-export function useMachineSound(enabled: boolean): MachineSound {
+export function useMachineSound(enabled: boolean): MachineSoundControls {
   const enabledRef = useRef(enabled);
   // Render sırasında ref yazılmaz; boyamadan önce eşitlenir, tıklama
   // ya da kare geri çağrısı her zaman güncel değeri görür.
@@ -35,15 +32,19 @@ export function useMachineSound(enabled: boolean): MachineSound {
   const unlock = useCallback(() => {
     if (enabledRef.current) ensureAudioReady();
   }, []);
-  const lever = useCallback((scale?: number) => {
-    if (enabledRef.current) playLever(scale);
+  const spin = useCallback((scale?: number) => {
+    if (enabledRef.current) machineSound.spin(scale);
   }, []);
   const tick = useCallback(() => {
-    if (enabledRef.current) playTick();
+    if (enabledRef.current) machineSound.tick();
   }, []);
-  const stop = useCallback((scale?: number) => {
-    if (enabledRef.current) playStop(scale);
+  const stop = useCallback((reelIndex: ReelIndex, scale?: number) => {
+    if (enabledRef.current) machineSound.stop(reelIndex, scale);
   }, []);
 
-  return { unlock, lever, tick, stop };
+  const due = useCallback(() => {
+    if (enabledRef.current) machineSound.due();
+  }, []);
+
+  return { unlock, tick, spin, stop, due };
 }

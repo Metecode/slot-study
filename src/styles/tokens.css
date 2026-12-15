@@ -2,8 +2,8 @@
   Palet ve ölçü token'ları — tek kaynak.
   Bileşen CSS'leri yalnızca bu değişkenleri okur, ham renk yazmaz.
 
-  Tek accent var: --accent. Yalnız birincil eylemde (Gönder, Biliyordum,
-  kolun eşiği aşmış hali), anahtar açıkken ve ödeme çizgisinde kullanılır;
+  Tek accent var: --accent. Yalnız birincil eylemde (Çevir, Gönder,
+  Biliyordum), anahtar açıkken ve ödeme çizgisinde kullanılır;
   ekranda aynı anda ikiden fazla yerde görünmemeli. Kategori çipleri
   gibi çoklu-seçim listelerinde kullanılmaz — hepsi seçiliyken dokuz
   accent çipi bu kuralı anında çiğner.
@@ -18,8 +18,8 @@
   --surface-raised: #161e29;
   --well: #080c11;
   --line: #1f2937;
-  /* --well'in rgb bileşenleri: tambur gölgesi gradyanlarda alpha ile
-     tekrar tekrar kullanılıyor, var() doğrudan rgb() içine giremiyor. */
+  /* --well'in rgb bileşenleri: diyalog ve menü gölgelerinde alpha ile
+     kullanılıyor, var() doğrudan rgb() içine giremiyor. */
   --well-rgb: 8, 12, 17;
 
   /* metin */
@@ -163,7 +163,7 @@
   }
 }
 
-/* Dar ekranda satır kısalır; tambur yarıçapı bunu her dönüşte yeniden okur. */
+/* Dar ekranda satır kısalır; şerit yüzdeyle kaydığı için kendiliğinden uyar. */
 @media (max-width: 560px) {
   :root {
     --row: 56px;

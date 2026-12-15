@@ -39,11 +39,25 @@ describe("platformFeatures", () => {
       auth: true,
       serviceWorker: true,
       haptics: false,
+      hapticsPlugin: false,
       reminders: false,
       notificationChannels: false,
       sameOriginPages: true,
       aboutSettings: false,
     });
+  });
+
+  it("web'de haptik yalnızca vibrate olan dokunmatik tarayıcıda açık", async () => {
+    const results: boolean[] = [];
+    for (const [vibrate, touch] of [[true, true], [true, false], [false, true]]) {
+      mockCapacitor("web");
+      vi.stubGlobal("navigator", vibrate ? { vibrate: () => true } : {});
+      vi.stubGlobal("matchMedia", () => ({ matches: touch }));
+      const { platformFeatures } = await import("./index");
+      expect(platformFeatures.hapticsPlugin).toBe(false);
+      results.push(platformFeatures.haptics);
+    }
+    expect(results).toEqual([true, false, false]);
   });
 
   it("Android'de auth, service worker ve aynı origin sayfalar kapalı, haptik, hatırlatıcı ve kanal açık", async () => {
@@ -54,6 +68,7 @@ describe("platformFeatures", () => {
       auth: false,
       serviceWorker: false,
       haptics: true,
+      hapticsPlugin: true,
       reminders: true,
       notificationChannels: true,
       sameOriginPages: false,
@@ -69,6 +84,7 @@ describe("platformFeatures", () => {
       auth: false,
       serviceWorker: false,
       haptics: true,
+      hapticsPlugin: true,
       reminders: true,
       notificationChannels: false,
       sameOriginPages: false,

@@ -93,7 +93,7 @@ shadcn/ui bileşenleri ihtiyaç oldukça tek tek eklenir, toplu kurulmaz.
 - Her etkileşimli öğe klavyeyle kullanılabilir olmalı.
 - prefers-reduced-motion yalnızca varsayılanı belirler; kullanıcının açık
   seçimi her zaman kazanır. Dönüş animasyonunda bu, Ayarlar'daki moddur
-  (aşağıda); CSS mikro geçişleri (oturma tıkı, ödeme oku, panel açılışı)
+  (aşağıda); CSS mikro geçişleri (bant kenarlığı, ödeme oku, kart ve panel girişi)
   tokens.css'te tercihe bağlı kalır.
 - Animasyon atlanabilir olmalı; kullanıcı 40. soruda beklemek istemez.
 
@@ -104,31 +104,93 @@ shadcn/ui bileşenleri ihtiyaç oldukça tek tek eklenir, toplu kurulmaz.
   hareket azaltma açıksa Kapalı, değilse Kısa. Seçilmemiş mod diske
   yazılmaz, sistem tercihi değişince varsayılan izler. Eski ikili
   `fastMode` okunmuyor.
-- **Süreler tek yerde:** `domain/spinTiming.ts`. `spinPlanFor(mod,
-  oturumdaki sıra)` tambur süre/turlarını, kolu, ses çarpanını ve hangi
-  geri bildirimin çalacağını verir. Kısa: oturumun (sayfa/uygulama
-  açılışı, `spinKey === 1`) ilk çekişi tam, sonrakiler tamburda ×0.35
-  (455/560 ms, 1'er tur), kol ve ses ×0.6. Kapalı: tamburlar anında,
-  kol oynamaz, kol sesi/titreşimi ve tıklar yok. Bileşenler süre sabiti
-  tutmaz, hareket azaltmayı kendileri okumaz. Şeridin biçimi (aşma,
-  easing) Drum'da, tık aralığı reelTicks'te: süre değil.
+- **Sayılar tek yerde:** `domain/motion.ts` (süre, dolgu, kademe, aşma,
+  bulanıklık, tık aralığı, çekme, web titreşimi, ses seti). `spinTiming.ts`'te yalnızca mod mantığı:
+  `spinPlanFor(mod, oturumdaki sıra)`. Tam 1600/2200 ms (kategori/konu,
+  20/27 dolgu satırı), Kısa 340/560 ms (4/7), ses ×0.6. Kısa'da
+  oturumun (sayfa/uygulama açılışı, `spinKey === 1`) ilk çekişi tam.
+  Kapalı: tamburlar anında, başlangıç sesi/titreşimi ve tıklar yok. Bileşenler sabit tutmaz, hareket azaltmayı kendileri okumaz.
+- **Makara requestAnimationFrame ile döner** (`components/reelSpin.ts`,
+  konum `domain/reelMotion.ts`): sürenin %84'ünde easeOutQuart ile hedefin
+  0.38 satır ötesine, kalanında sinüsle geri. Makarada başka eğri yok;
+  arayüz geçişlerinde yalnızca `--ease-out`. Saat ilk karede başlar, ilk
+  kare ekrandakiyle aynı. `getAnimations()` makarayı görmez; betikler
+  şerit ötelemesine bakar (`scan:reels`).
+- **Şerit** (`drumStrip.ts`): [yedek, görünen 3, dolgu, komşu, hedef,
+  komşu]. İlk dört satır önceki duruştan taşınır. Yedek satır pencerenin
+  üstünde: aşağı çekince ve çekilmiş yerden dönüş başlayınca boşluk
+  açılmasın. `PULL_MAX_PX × PULL_RESISTANCE` en küçük satırdan (56 px)
+  kısa kalmalı (`pull.test.ts`).
+- **Çevirmenin üç yolu:** Çevir düğmesi, makarayı aşağı çekme, Boşluk.
+  Üçü de `Machine.startSpin`'den geçer ve dönüş kullanıcı hareketinin
+  içinde, beklemeden başlar: ses context'i ancak orada açılabiliyor.
+- **Aşağı çekme** (`pullGesture.ts`, `usePullToSpin.ts`, `domain/pull.ts`):
+  0.32 direnç, 70 px eşik, eşikte jest başına bir hafif titreşim. Bırakınca
+  dönüş şeridin durduğu yerden başlar; eşik altında 260 ms'de
+  easeOutQuart ile, yaylanmadan yerine döner. `pointercancel` çevirmez.
+  `touch-action: none` yalnızca çevirme mümkünken: cevap yazarken
+  makaranın üstünden sayfa kayar. Donmuş tambur çekilince de kıpırdamaz.
+- **Boşluk yalnızca başlangıç ekranında çevirir** (`useSpaceToSpin.ts`).
+  Sonuç ekranında odak panelde ve Boşluk sayfayı kaydırıyor; orada
+  çevirseydi değerlendirme atlanır, cevap kaydedilmezdi. Odaktaki düğme,
+  yazı alanı ve diyaloglara karışmaz.
+- **Çevir'in rengi:** yalnızca soru yokken accent; sonuç ekranında nötr,
+  kapalıyken gri. İpucunun iki metni aynı hücrede üst üste durur, hoparlör
+  mutlak konumlu: metin değişince satır kaymaz.
+- `npm run scan:spin` çekmeyi (dokunma ve fare) ve Boşluk'u gerçek
+  Chrome'da doğrular.
+- **Bulanıklık** pencere boyundaki katmana takılır, şeride değil (şerit
+  pencerenin on katı boyunda); yalnızca dönerken. Hız px/ms'den: kare
+  farkından hesaplansa 120 Hz'de yarıya inerdi. iOS'ta sorun çıkarsa
+  `platform/reelBlur.ts`'teki `BLUR_ON_IOS` false yapılır; uygulamayı ve
+  iOS tarayıcılarını birlikte kapsar.
+- **Titreşim** `platform/haptics.ts`: bileşen olayın adını söyler
+  (`spinStart`, `pullArmed`, `reelStop`...), darbe light / medium /
+  notification. Native'de eklenti, web'de yalnızca `navigator.vibrate` olan
+  dokunmatik tarayıcı, öbürlerinde hiçbir şey. Her yerde Ayarlar'daki
+  anahtara bağlı.
+- **Ses arayüzü** `audio/machineSound.ts`: `tick / spin / stop(reelIndex) / due`.
+  Tık sınırı (38 ms) orada; sentez `sounds.ts`'te.
+- **Ses seti Mekanik:** yalnızca filtrelenmiş gürültü ve sinüs, hepsi tepeden
+  başlayan üstel sönüm. Bütün frekans, süre ve seviyeler `domain/motion.ts`'te.
+  Genel kazanç yok: seviyeler prototipteki gibi doğrudan çıkışa gider. Duruş
+  makaraya göre ayrışır (kategori pes, konu tiz). Ses kapalıyken context de
+  node da oluşmaz; `scan:review` doğrular.
+- **Efekt yalnızca fiziksel bir his ya da bilgi taşıyorsa eklenir.** Glow,
+  parçacık, scale ile zıplama ve yeni gradyan yok (makaranın sönen kenarı
+  gradyan değil, maske). Referans:
+  `docs/prototypes/slot-modern.html`.
 - **Sonuç geri bildirimi tek kapıdan** (`domain/resultFeedback.ts`):
   öncekinden 80 ms içinde gelen duruş ne ses ne titreşim çalar. Atlamada
   ve Kapalı'da iki tambur aynı anda durur, bir kez çalar; Tam ve Kısa'da
   iki duruş ayrı duyulur. Capacitor darbeleri süre almıyor; haptikte moda
   göre değişen darbelerin sayısı.
+- **Duruş.** Bandın her makara için ayrı yarısı var ve dönerken de
+  görünür. Makara durunca kenarlık accent'ten %30'a 450 ms'de döner,
+  kazanan satır `--text-dim`'den `--text`'e geçer (kalınlık baştan sabit).
+  Kapalı'da ve hareket azaltmada geçiş yok. Donmuş makara (tek kategori)
+  durmaz: sesi, titreşimi ve bant geçişi de yok.
+- **Tekrar sorusu** (`state.review`, `drawTiers.ts` `reviewOf`): görülmüş ve
+  zamanı gelmiş soru. SPIN anında sabitlenir, tur kapanınca da kalır,
+  sonraki SPIN yeniler; diske yazılmaz. Karşılığı: kenarlık sonraki çevirmeye
+  kadar accent, `due` sesi, bildirim titreşimi, kartta düz metinle
+  "Tekrar · N. kutu". Ses ve titreşim son duruştan 120 ms sonra: aynı anda
+  gelse native'de iki darbe karışırdı. Filtre soruyu makaradan kaldırırsa
+  cyan da kalkar.
+- **Soru kartı** 250 ms'de, beklemeden 8 px aşağıdan gelir
+  (`Stage.module.css`); Kapalı'da ve hareket azaltmada anında.
+- `npm run scan:review` yeni ve tekrar sorusunu her modda gerçek Chrome'da
+  doğrular.
 - **Atlama katmanı** (`SkipLayer`): dönüş sürerken ekranı kaplayan
   görünmez bir `<button>`, body'ye portal. Belge düzeyinde dinleyici
   değil: iOS WebKit etkileşimsiz öğeye dokunuşu document'a click olarak
   iletmiyor. Atlama click'te, pointerdown'da değil: aksi halde aynı
   dokunuşun click'i yeni açılan karttaki bir düğmeye düşerdi. Kaydırma
   click üretmez, sayfa kayar. Klavyenin yolu Escape.
-- **Kol toparlanırken yeni çekiliş yok** (Lever `recoveringRef`): Kısa
-  ve Kapalı'da dönüş kol yerine dönmeden bitebiliyor.
 - **`spin` olayı spinning'e girişte bir kez** (`domain/spinStart.ts`,
   `useTurnFlow`). Mod ve atlama faz sırasını değiştirmez, yalnızca
   SETTLE'ın zamanını; `spinFlow.test.ts` her mod ve atlama için doğruluyor.
-- **Bilinen sınır (iOS):** Kapalı modda sonuç sesi, kola dokunuştaki
+- **Bilinen sınır (iOS):** Kapalı modda sonuç sesi, dokunuştaki
   kilit açma çağrısından hemen sonra çalıyor. İlk kurulumda AudioContext
   henüz `running` değilse ilk sonuç sesi duyulmayabilir; sonraki
   çekişlerde sorun yok. Kuyruk kurulmadı, bilinçli.
@@ -144,9 +206,9 @@ shadcn/ui bileşenleri ihtiyaç oldukça tek tek eklenir, toplu kurulmaz.
   (Animasyon, Ses, Titreşim), HATIRLATMA, GİZLİLİK; yalnızca mobilde
   dördüncü grup HAKKINDA (Kullanım Koşulları, Gizlilik Politikası;
   `platformFeatures.aboutSettings`, `SettingLinkRow`). Web'de aynı
-  bağlantılar alt bilgide. `role="group"` + `aria-labelledby`. Görünen satırlar platforma bağlı (Titreşim ve
+  bağlantılar alt bilgide. `role="group"` + `aria-labelledby`. Görünen satırlar platforma bağlı (Titreşim native'de ve titreyebilen web'de,
   hatırlatıcı yalnızca native'de, kullanım yalnızca ölçüm açıkken); içi
-  boş grup çizilmez. Kart `--surface`, makine kasasıyla aynı 8 px yarıçap.
+  boş grup çizilmez. Kart `--surface`, 8 px yarıçap.
 - **Grup başlığı** makinedeki KATEGORİ/KONU etiketinin dili: mono, büyük
   harf, 0.06em aralık, `--text-dim`, `--fs-mono-sm` (11 px). Token ileride
   küçülse de başlık 11 px'in altına inmez (`max(var(--fs-mono-sm), 11px)`).
@@ -245,25 +307,19 @@ shadcn/ui bileşenleri ihtiyaç oldukça tek tek eklenir, toplu kurulmaz.
 - **"/" sonrasında kırılabilir** (`components/reelLabel.ts`). Tarayıcı "/"
   işaretinde satır kırmıyor, "IQueryable/IEnumerable" tek kelime
   sayılıyordu. Etiket metni tamburlara yalnızca bu fonksiyondan geçer.
-- **Dar ekranda alan tamburlara gider** (`Machine.module.css`, 560 px
-  kuralı). 360'ta 7rem'lik kol paneli ve arası makinenin iç genişliğinin
-  %45'ini alıyordu, tambur başına yazıya 45 px kalıyordu. Kol paneli
-  96 px, 400 px'in altında 72 px; yan iç boşluğu olmadığı için kol 400 ve
-  üstünde masaüstündeki boyutunda (94 px), altında 70 px. Genişlik px ile
-  yazılır: rem, Android'in yazı boyutu ayarında büyüyüp tamburların yerini
-  yiyordu. 380 px ve altında tambur yazısı 12 px (`--fs-mono`).
-- **Yeni konu adı 360'ta sığmalı.** Pay ince: en uzun kelimeler 12
-  karakter ("Clickjacking", "yapılandırma"); 360'ta 12 px'te 86.4 px, alan
-  89.5 px. İçerik eklenince `npm run scan:layout -- --reels` çalıştırılır;
-  %100 yapılandırmalarda kesilme hata, %130 ve 277'de uyarı. 13 karakterlik
-  bir kelime kontrolü kırmızıya düşürür; önce içerikte kısaltma denenir.
+- **Makinenin bütün genişliği tamburların.** Yanlarına bir şey konmaz:
+  kol paneli varken 360'ta etiketlere yer kalmıyordu. Yazı 16 px, 560 px ve
+  altında 14 px; 360'ta tambur başına yazıya 139.5 px.
+- **Yeni konu adı 360'ta sığmalı.** İçerik eklenince
+  `npm run scan:layout -- --reels` çalıştırılır; %100 yapılandırmalarda
+  kesilme hata, %130 ve 277'de uyarı (bugün hepsi temiz).
 - **Tam ad soru kartında da görünür.** Makara ekran okuyucudan gizli ve
   büyük yazıda etiket hâlâ kesilebiliyor; soru kartı kategori ve konuyu
   sonuç paneliyle aynı sırada gösterir.
 
 ## Bu repo'da yapılmayacaklar
 
-- Three.js veya WebGL. Makine CSS 3D ve SVG ile çizilir.
+- Three.js veya WebGL. Makine CSS ve SVG ile çizilir.
 - localStorage'a JWT yazma.
 - Soru içeriğini başka sitelerden kopyalama. İçerik özgün yazılır,
   `source` alanında türetildiği konu belirtilir. Kökeni `origin` taşır

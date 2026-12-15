@@ -50,7 +50,7 @@
   color: var(--text-dim);
 }
 
-/* Kol neden devre dışı belli olsun diye; yalnızca seçim boşken görünür. */
+/* Çevir neden devre dışı belli olsun diye; yalnızca seçim boşken görünür. */
 .spinHint {
   margin: 0;
   font-size: var(--fs-body-sm);

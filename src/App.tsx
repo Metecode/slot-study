@@ -130,6 +130,7 @@ function Session({ store, warning, save }: SessionProps) {
 
           <Machine
             question={state.current}
+            isReview={state.review !== null}
             allQuestions={QUESTIONS}
             activeCategories={state.activeCategories}
             spinKey={spinKey}
@@ -139,11 +140,11 @@ function Session({ store, warning, save }: SessionProps) {
             soundEnabled={settings.soundEnabled}
             onSoundChange={settings.changeSpeakerSound}
             soundHintKey={settings.soundHintKey}
-            onPull={session.pull}
+            onSpin={session.spin}
             onSettle={session.settle}
           />
 
-          {/* Kol zaten disabled ama sebebi görünmüyor; yalnızca seçim boşken çıkar. */}
+          {/* Çevir zaten disabled ama sebebi görünmüyor; yalnızca seçim boşken çıkar. */}
           {state.activeCategories.length === 0 && (
             <p className={styles.spinHint} role="status">
               Çevirmek için en az bir kategori seç.
@@ -186,6 +187,7 @@ function Session({ store, warning, save }: SessionProps) {
         {/* Soru kartı ve sonuç ekranı burada; geçişi Stage yönetiyor. */}
         <Stage
           state={state}
+          animateQuestion={settings.effectiveAnimationMode !== "off"}
           onSubmit={handleSubmit}
           onPass={session.pass}
           onRate={handleRate}

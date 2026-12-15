@@ -4,7 +4,7 @@
 
 **Teknik mülakat sorularına slot makinesini kullanarak hazırlan.**
 
-Kategorini seç, kolu çek, ekrana düşen soruyu kendi cümlelerinle yanıtla. 
+Kategorini seç, makarayı çevir, ekrana düşen soruyu kendi cümlelerinle yanıtla. 
 
 [**Canlı Demo**](https://slot.meteucar.com/) · [Hata Bildir](https://github.com/Metecode/slot-study/issues/new) · [Soru Öner](https://github.com/Metecode/slot-study/issues/new)
 
@@ -30,7 +30,7 @@ Konseptleri sadece ezberlemek yerine ifade etme pratiği yapabilmek için bu sü
 ## Nasıl Kullanırsın?
 
 1. **Kategorini seç** — Frontend, SQL, Algoritmalar veya hepsi karışık.
-2. **Kolu çek** — Makaralar dönsün ve şansına bir soru gelsin.
+2. **Çevir** — Düğmeye bas ya da makarayı aşağı çek; makaralar dönsün ve şansına bir soru gelsin.
 3. **Cevabını yaz** — Konuyu kendi anladığın şekilde, kendi cümlelerinle özetle.
 4. **Kendini değerlendir** — Uygulama cevabındaki kritik terimleri yakalar. Örnek cevabı okuyup kendine dürüstçe bir puan ver.
 5. **Kutunu belirle** — İşin içine Leitner sistemi giriyor; zorlandığın soruları ilgili kutuya atarsan karşına daha sık çıkarlar.
@@ -38,7 +38,7 @@ Konseptleri sadece ezberlemek yerine ifade etme pratiği yapabilmek için bu sü
 
 ## Öne Çıkanlar
 
-- 🎰 **Slot Animasyonu:** Soru seçmeyi biraz daha keyifli hale getiren makara ve kol mekaniği.
+- 🎰 **Slot Animasyonu:** Soru seçmeyi biraz daha keyifli hale getiren makara mekaniği.
 - ✅ **Anahtar Kelime Avcısı:** Cevabındaki kritik kavramları yakalayıp sana ipucu verir.
 - 📦 **Leitner Sistemi (Aralıklı Tekrar):** Neyi ne kadar iyi bildiğine sen karar verirsin, sistem de zorlandıklarını sana daha sık hatırlatır.
 - 🔒 **Local-first (Önce Yerel):** Kullanmak için hesap açmana gerek yok. Tüm ilerlemen doğrudan tarayıcında (IndexedDB) tutulur.
