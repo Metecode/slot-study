@@ -3,7 +3,8 @@ import { forwardRef, useImperativeHandle, useLayoutEffect, useMemo, useRef } fro
 import { paylineRowIndex, parseTranslateY } from "../audio/reelTicks";
 import { REEL_OVERSHOOT_ROWS, REEL_TRAVEL_SHARE } from "../domain/motion";
 import styles from "./Drum.module.css";
-import { buildStrip, CENTER, stripTransform } from "./drumStrip";
+import { buildStrip, CENTER, stripTransform, visibleRows } from "./drumStrip";
+import type { VisibleRows } from "./drumStrip";
 
 /* ------------------------------------------------------------------ */
 /* Tambur — dikey kayan şerit                                          */
@@ -45,8 +46,8 @@ export type DrumProps = {
    * zaten hesaba katıyor (domain/spinTiming.ts resolveAnimationMode).
    */
   durationMs: number;
-  /** Hedefe varmadan kaç tur atılacağı. Tur = FACES satır (domain/reels.ts). */
-  turns: number;
+  /** Görünen üç satırla hedef arasındaki dolgu satırı (bkz. drumStrip.ts). */
+  fillRows: number;
   /**
    * Havuzda tek değer varsa o değer; yoksa null.
    * Doluyken tambur dönmez: dönüş, hepsi aynı yazan üç satırın kayması
@@ -85,7 +86,7 @@ export const Drum = forwardRef<DrumHandle, DrumProps>(function Drum(
     targetIndex,
     spinKey,
     durationMs,
-    turns,
+    fillRows,
     frozenLabel = null,
     onSettle,
     onRowPass,
@@ -97,18 +98,18 @@ export const Drum = forwardRef<DrumHandle, DrumProps>(function Drum(
   const faceRef = useRef<HTMLDivElement>(null);
   const animationRef = useRef<Animation | null>(null);
 
-  /** Şu an ortada duran etiket. Sonraki dönüşün başlangıcı bu olur. */
-  const restLabelRef = useRef<string>(labels[targetIndex] ?? "");
+  /** Şu an pencerede duran üç satır. Sonraki dönüş bunlardan başlar; ilk karede yazı değişmez. */
+  const visibleRef = useRef<VisibleRows>([null, null, null]);
   const lastSpunKeyRef = useRef<number | null>(null);
 
-  const latest = useRef({ targetIndex, durationMs, turns, onSettle, onRowPass });
-  latest.current = { targetIndex, durationMs, turns, onSettle, onRowPass };
+  const latest = useRef({ targetIndex, durationMs, fillRows, onSettle, onRowPass });
+  latest.current = { targetIndex, durationMs, fillRows, onSettle, onRowPass };
 
   /**
    * Şerit spinKey ya da labels değişince yeniden kurulur. Dönüş bittikten
    * sonra yerinde bırakılır — sıfırlamak, kazananın bir kare boyunca
-   * kaybolmasına yol açardı. turns bilerek bağımlılık değil: dönüş
-   * sürerken hızlı mod açılırsa şerit yeniden kurulup animasyon iptal
+   * kaybolmasına yol açardı. fillRows bilerek bağımlılık değil: dönüş
+   * sürerken mod değişirse şerit yeniden kurulup animasyon iptal
    * olur, tur hiç kapanmazdı.
    */
   const { items, winnerPos } = useMemo(
@@ -116,11 +117,11 @@ export const Drum = forwardRef<DrumHandle, DrumProps>(function Drum(
       buildStrip(
         labels,
         latest.current.targetIndex,
-        latest.current.turns,
-        restLabelRef.current,
+        latest.current.fillRows,
+        visibleRef.current,
       ),
     // spinKey gövdede okunmuyor ama bilerek bağımlılık: aynı etiketlerle
-    // gelen yeni dönüş de şeridi ekrandaki dinlenme etiketinden kurmalı.
+    // gelen yeni dönüş de şeridi ekranda görünen satırlardan kurmalı.
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [spinKey, labels],
   );
@@ -136,7 +137,7 @@ export const Drum = forwardRef<DrumHandle, DrumProps>(function Drum(
   );
 
   useLayoutEffect(() => {
-    // Donmuş tamburun şeridi hiç kurulmuyor; yalnızca dinlenme etiketi
+    // Donmuş tamburun şeridi hiç kurulmuyor; yalnızca ortadaki etiket
     // güncel tutuluyor ki havuz büyüyüp dönüş geri geldiğinde ilk kare
     // ekrandaki yazıyı değiştirmesin.
     if (frozen) {
@@ -145,7 +146,7 @@ export const Drum = forwardRef<DrumHandle, DrumProps>(function Drum(
       // önceki dönüşten kalan öteleme temizlenmezse donmuş satır
       // pencerenin dışında duruyor.
       if (stripRef.current) stripRef.current.style.transform = "";
-      restLabelRef.current = frozenLabel ?? "";
+      visibleRef.current = [null, frozenLabel, null];
       lastSpunKeyRef.current = spinKey;
       return;
     }
@@ -168,7 +169,7 @@ export const Drum = forwardRef<DrumHandle, DrumProps>(function Drum(
     // filtre değişip şerit yeniden kurulduysa) dönüş tekrarlanmaz.
     if (isFirstMount || alreadySpun) {
       strip.style.transform = end;
-      restLabelRef.current = items[winnerPos] ?? "";
+      visibleRef.current = visibleRows(items, winnerPos);
       return;
     }
 
@@ -183,7 +184,7 @@ export const Drum = forwardRef<DrumHandle, DrumProps>(function Drum(
       if (settled) return;
       settled = true;
       stopWatching();
-      restLabelRef.current = items[winnerPos] ?? "";
+      visibleRef.current = visibleRows(items, winnerPos);
       latest.current.onSettle?.();
     };
 
@@ -262,7 +263,8 @@ export const Drum = forwardRef<DrumHandle, DrumProps>(function Drum(
             key={i}
             ref={i === 0 ? faceRef : undefined}
             className={
-              i === winnerPos ? `${styles.face} ${styles.mid}` : styles.face
+              // Dönüş başlarken ortadaki satır da vurgulu kalır; ilk karede sönmesin.
+              i === winnerPos || i === CENTER ? `${styles.face} ${styles.mid}` : styles.face
             }
           >
             <span className={styles.label}>{label}</span>

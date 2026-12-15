@@ -11,7 +11,7 @@ import type { Category, Question } from "./question";
 /* "Siber Güvenlik · props.children" gibi var olmayan çiftler çıkıyordu.*/
 /* ------------------------------------------------------------------ */
 
-/** Bir tamburdaki yüz sayısı; bir tur bu kadar satır. */
+/** Bir tamburdaki yüz sayısı. Şeridin dolgusu bu halkadan sarılır (components/drumStrip.ts). */
 export const FACES = 16;
 
 /** Duruşta ödeme çizgisine oturan yüzün indeksi. */

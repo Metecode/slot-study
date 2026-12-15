@@ -287,7 +287,7 @@ export function Machine({
                 targetIndex={WINNING_FACE}
                 spinKey={spinKey}
                 durationMs={plan.left.durationMs}
-                turns={plan.left.turns}
+                fillRows={plan.left.fillRows}
                 frozenLabel={frozenLeft}
                 onRowPass={onRowPass}
                 onSettle={() => {
@@ -304,7 +304,7 @@ export function Machine({
                 targetIndex={WINNING_FACE}
                 spinKey={spinKey}
                 durationMs={plan.right.durationMs}
-                turns={plan.right.turns}
+                fillRows={plan.right.fillRows}
                 frozenLabel={frozenRight}
                 onRowPass={onRowPass}
                 onSettle={() => {

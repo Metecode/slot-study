@@ -5,6 +5,16 @@
 /* geçerli olduğu spinTiming.ts'te. Bileşenler kendi sayısını tutmaz.   */
 /* ------------------------------------------------------------------ */
 
+/**
+ * Makaraların süreleri. Kategori önce durur, konu staggerMs sonra: gerilim
+ * bu aradan doğar. Konu aynı zamanda daha çok satır geçer; hız iki makarada
+ * yakın kalır, fark yalnızca ne zaman durduklarında.
+ */
+export const REEL_TIMING = {
+  full: { durationMs: 1600, staggerMs: 600, categoryFillRows: 20, topicFillRows: 27 },
+  short: { durationMs: 560, staggerMs: 220, categoryFillRows: 7, topicFillRows: 10 },
+} as const;
+
 /** Makaranın biçimi: hedefi ne kadar aşacağı ve aşmaya ayrılan süre payı. */
 export const REEL_OVERSHOOT_ROWS = 0.3;
 export const REEL_TRAVEL_SHARE = 0.9;
