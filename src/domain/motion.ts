@@ -50,5 +50,9 @@ export const TICK_MIN_GAP_MS = 38;
  */
 export const RESULT_FEEDBACK_GAP_MS = 80;
 
-/** Web'de kol çekişindeki titreşim (navigator.vibrate). */
-export const WEB_LEVER_VIBRATE_MS = 15;
+/** Web'de titreşim darbeleri (navigator.vibrate): süre ya da [darbe, ara, darbe]. */
+export const WEB_VIBRATION_MS: Record<"light" | "medium" | "notification", number | number[]> = {
+  light: 8,
+  medium: 15,
+  notification: [12, 60, 12],
+};

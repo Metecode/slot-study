@@ -38,7 +38,7 @@ export function useSpinFeedback(soundEnabled: boolean): SpinFeedback {
       if (!plan.leverFeedback) return;
       // Ses ve titreşim aynı anda: kol çekişinin tek anı burası.
       sound.spin(plan.soundScale);
-      haptics.leverPull();
+      haptics.spinStart();
     },
     rowPass(plan) {
       return soundEnabled && plan.ticks ? sound.tick : undefined;

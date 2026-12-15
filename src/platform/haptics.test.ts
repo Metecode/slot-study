@@ -11,14 +11,17 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 */
 
 const impact = vi.fn<(options: { style: string }) => Promise<void>>(() => Promise.resolve());
+const notification = vi.fn<(options: { type: string }) => Promise<void>>(() => Promise.resolve());
 const pluginFactory = vi.fn(() => ({
-  Haptics: { impact },
+  Haptics: { impact, notification },
+  NotificationType: { Success: "SUCCESS" },
   ImpactStyle: { Light: "LIGHT", Medium: "MEDIUM", Heavy: "HEAVY" },
 }));
-const vibrate = vi.fn<(ms: number) => boolean>(() => true);
+const vibrate = vi.fn<(pattern: number | number[]) => boolean>(() => true);
 
-async function loadHaptics(native: boolean) {
+async function loadHaptics(native: boolean, { touch = true } = {}) {
   vi.resetModules();
+  vi.stubGlobal("matchMedia", () => ({ matches: touch }));
   vi.doMock("@capacitor/core", () => ({
     Capacitor: { isNativePlatform: () => native, getPlatform: () => (native ? "android" : "web") },
   }));
@@ -35,6 +38,7 @@ async function flush(): Promise<void> {
 
 beforeEach(() => {
   impact.mockReset().mockImplementation(() => Promise.resolve());
+  notification.mockClear();
   pluginFactory.mockClear();
   vibrate.mockClear();
   vi.stubGlobal("navigator", { vibrate });
@@ -50,49 +54,59 @@ afterEach(() => {
 });
 
 describe("web", () => {
-  it("leverPull yalnızca navigator.vibrate(15) çağırır, eklentiyi yüklemez", async () => {
+  it("olaylar navigator.vibrate darbelerine eşlenir, eklenti yüklenmez", async () => {
     const haptics = await loadHaptics(false);
 
-    haptics.leverPull();
-    await flush();
-
-    expect(vibrate).toHaveBeenCalledExactlyOnceWith(15);
-    expect(pluginFactory).not.toHaveBeenCalled();
-  });
-
-  it("leverPull ayar kapalıyken de titreşir: web'de anahtar yok", async () => {
-    const haptics = await loadHaptics(false);
-
-    haptics.setEnabled(false);
-    haptics.leverPull();
-
-    expect(vibrate).toHaveBeenCalledExactlyOnceWith(15);
-  });
-
-  it("diğer olaylar hiçbir şey yapmaz", async () => {
-    const haptics = await loadHaptics(false);
-
+    haptics.spinStart();
+    vi.advanceTimersByTime(1000);
     haptics.reelStop();
     haptics.rated();
+    haptics.notify();
     haptics.switchedOn();
     await flush();
 
-    expect(vibrate).not.toHaveBeenCalled();
+    expect(vibrate.mock.calls.map(([pattern]) => pattern)).toEqual([15, 8, 8, [12, 60, 12], 15]);
     expect(pluginFactory).not.toHaveBeenCalled();
   });
 
-  it("navigator.vibrate yoksa ya da fırlatırsa akış bozulmaz", async () => {
+  it("ayar kapalıyken titreşmez; anahtar açılınca titreşir", async () => {
     const haptics = await loadHaptics(false);
 
-    vi.stubGlobal("navigator", {});
-    expect(() => haptics.leverPull()).not.toThrow();
+    haptics.setEnabled(false);
+    haptics.spinStart();
+    haptics.reelStop();
+    haptics.rated();
+    haptics.notify();
+    expect(vibrate).not.toHaveBeenCalled();
 
-    vi.stubGlobal("navigator", {
-      vibrate: () => {
-        throw new Error("izin yok");
-      },
+    haptics.switchedOn();
+    expect(vibrate).toHaveBeenCalledExactlyOnceWith(15);
+  });
+
+  it("dokunmatik olmayan cihazda hiçbir şey yapmaz", async () => {
+    const haptics = await loadHaptics(false, { touch: false });
+
+    haptics.spinStart();
+    haptics.switchedOn();
+
+    expect(vibrate).not.toHaveBeenCalled();
+  });
+
+  it("navigator.vibrate yoksa hiçbir şey yapmaz", async () => {
+    vi.stubGlobal("navigator", {});
+    const haptics = await loadHaptics(false);
+
+    expect(() => haptics.spinStart()).not.toThrow();
+  });
+
+  it("navigator.vibrate fırlatırsa akış bozulmaz", async () => {
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    vibrate.mockImplementationOnce(() => {
+      throw new Error("izin yok");
     });
-    expect(() => haptics.leverPull()).not.toThrow();
+    const haptics = await loadHaptics(false);
+
+    expect(() => haptics.spinStart()).not.toThrow();
   });
 });
 
@@ -100,7 +114,7 @@ describe("native", () => {
   it("olayları impact türlerine eşler, navigator.vibrate'i hiç çağırmaz", async () => {
     const haptics = await loadHaptics(true);
 
-    haptics.leverPull();
+    haptics.spinStart();
     vi.advanceTimersByTime(1000);
     haptics.reelStop();
     vi.advanceTimersByTime(1000);
@@ -118,12 +132,22 @@ describe("native", () => {
     expect(vibrate).not.toHaveBeenCalled();
   });
 
+  it("notify bildirim türünü kullanır", async () => {
+    const haptics = await loadHaptics(true);
+
+    haptics.notify();
+    await flush();
+
+    expect(notification).toHaveBeenCalledExactlyOnceWith({ type: "SUCCESS" });
+    expect(impact).not.toHaveBeenCalled();
+  });
+
   it("eklenti modül yüklenirken değil ilk olayda yüklenir", async () => {
     const haptics = await loadHaptics(true);
     await flush();
     expect(pluginFactory).not.toHaveBeenCalled();
 
-    haptics.leverPull();
+    haptics.spinStart();
     await flush();
     expect(pluginFactory).toHaveBeenCalledTimes(1);
   });
@@ -132,7 +156,7 @@ describe("native", () => {
     const haptics = await loadHaptics(true);
 
     haptics.setEnabled(false);
-    haptics.leverPull();
+    haptics.spinStart();
     haptics.reelStop();
     haptics.rated();
     await flush();
@@ -153,8 +177,8 @@ describe("native", () => {
   it("80 ms içinde gelen tambur duruşu düşer, sonrası titreşir", async () => {
     const haptics = await loadHaptics(true);
 
-    // Hareket azaltma: kol ve iki tambur aynı anda.
-    haptics.leverPull();
+    // Hareket azaltma: başlangıç ve iki tambur aynı anda.
+    haptics.spinStart();
     haptics.reelStop();
     haptics.reelStop();
     await flush();
@@ -173,7 +197,7 @@ describe("native", () => {
     impact.mockImplementation(() => Promise.reject(new Error("titreşim motoru yok")));
     const haptics = await loadHaptics(true);
 
-    expect(() => haptics.leverPull()).not.toThrow();
+    expect(() => haptics.spinStart()).not.toThrow();
     await flush();
 
     expect(warn).toHaveBeenCalledWith("[haptics]", expect.any(Error));
@@ -186,12 +210,12 @@ describe("native", () => {
     });
     const haptics = await loadHaptics(true);
 
-    expect(() => haptics.leverPull()).not.toThrow();
+    expect(() => haptics.spinStart()).not.toThrow();
     await flush();
     expect(impact).not.toHaveBeenCalled();
 
     vi.advanceTimersByTime(1000);
-    haptics.leverPull();
+    haptics.spinStart();
     await flush();
     expect(impact).toHaveBeenCalledExactlyOnceWith({ style: "MEDIUM" });
   });
