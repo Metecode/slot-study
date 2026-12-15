@@ -19,6 +19,15 @@ cevabını yazar, kavram bazlı geri bildirim alır.
   `domain/evaluate.ts`'te kullanılmıyor olarak duruyor.
 - **Kutuyu kullanıcı belirler.** Leitner kutusu öz-değerlendirmeyle
   güncellenir, hiçbir otomatik skorla değil.
+- **Değerlendirme tıklama anında kaydedilir, ilk seçim kesindir.**
+  `SelfRating` beklemeden `RATE` gönderir; sonraki `SPIN` her zaman
+  kayıttan sonra gelir. Seçili düğmenin ve "Kaydedildi"nin 400 ms ekranda
+  kalması yalnızca görsel (`components/stageExit.ts`): çevirince kesilir,
+  hareket azaltmada yok. Kayıt eskiden bu süreyi bekliyordu; o arada
+  çevirmek ya da sayfayı kapatmak denemeyi sessizce siliyordu. Disk yazması
+  beklenmez: deposu çalışmayan tarayıcıda makine kilitlenirdi.
+  Değerlendirmeden çevirmek serbest, kayıt yazmaz. `npm run scan:rating`
+  gerçek Chrome'da doğrular.
 - **Kazanan animasyondan önce belirlenir.** Soru ağırlıklı çekilişle
   seçilir, makara animasyonu yalnızca sonucu gösterir. Animasyonun
   sonucu belirlemesine izin veren bir değişiklik ağırlıklandırmayı bozar.
