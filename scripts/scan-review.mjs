@@ -163,7 +163,7 @@ async function spin(page) {
 async function rate(page) {
   await page.getByRole("button", { name: "Pas geç" }).click();
   await page.getByRole("button", { name: "Biliyordum" }).click();
-  // Seçim 400 ms sonra işlenir (SelfRating); Çevir o sırada da basılabilir.
+  // Kayıt hemen yapılır, panel RATING_HOLD_MS ekranda kalıp söner; gitmesi beklenir.
   await page.getByRole("button", { name: "Biliyordum" }).waitFor({ state: "detached" });
   await waitSpinReady(page);
   await page.waitForTimeout(300);

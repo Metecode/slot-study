@@ -1,3 +1,4 @@
+import { RATING_HOLD_MS, STAGE_EXIT_MS } from "../domain/motion";
 import type { Phase } from "../domain/session";
 
 /* ------------------------------------------------------------------ */
@@ -7,14 +8,9 @@ import type { Phase } from "../domain/session";
 /** hold: olduğu gibi durur, erişilebilir. fade: söner ve etkisizdir (inert). */
 export type ExitStep = "hold" | "fade";
 
-/** fade, Stage.module.css'teki çıkış süresiyle (--dur-base) aynı olmalı. */
 export const EXIT_STEP_MS: Record<ExitStep, number> = {
-  /**
-   * Değerlendirmeden sonra: kullanıcı neye bastığını ve "Kaydedildi"
-   * satırını okumadan ekran değişmesin. Kayıt bunu beklemez, çoktan yapıldı.
-   */
-  hold: 400,
-  fade: 240,
+  hold: RATING_HOLD_MS,
+  fade: STAGE_EXIT_MS,
 };
 
 /**

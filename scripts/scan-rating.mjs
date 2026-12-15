@@ -14,8 +14,9 @@
 import { chromium } from "playwright-core";
 import { createServer } from "vite";
 
-/** Seçili düğmenin ve "Kaydedildi"nin ekranda durduğu süre. */
-const HOLD_MS = 400;
+import { spinButton, waitSpinReady } from "./lib/spinButton.mjs";
+import { RATING_HOLD_MS } from "../src/domain/motion.ts";
+
 const ANSWER = "Deneme cevabı";
 const CHOICES = [
   { label: "Biliyordum", key: "1", rating: 2 },
@@ -31,13 +32,12 @@ function check(label, ok, detail = "") {
   console.log(`  ${ok ? "✓" : "✗"} ${label}${ok || detail === "" ? "" : `  (${detail})`}`);
 }
 
-const spinControl = (page) => page.getByRole("button", { name: "Kolu çek" });
 const answerBox = (page) => page.getByRole("textbox", { name: "Cevabın" });
 const choiceButton = (page, choice) => page.getByRole("button", { name: choice.label, exact: false });
 const savedLine = (page) => page.locator('section:has(button[aria-keyshortcuts]) p[aria-live]');
 
 async function spin(page) {
-  await spinControl(page).focus();
+  await spinButton(page).focus();
   await page.keyboard.press("Enter");
 }
 
@@ -87,10 +87,10 @@ async function openResult(browser, url, { mode = "off", reducedMotion = "no-pref
   const page = await context.newPage();
   page.on("pageerror", (error) => check(`sayfa hatası: ${error.message}`, false));
   await page.goto(url);
-  await spinControl(page).waitFor();
+  await waitSpinReady(page);
   await page.evaluate(seedStore, mode);
   await page.reload();
-  await spinControl(page).waitFor();
+  await waitSpinReady(page);
   await spin(page);
   await answerBox(page).fill(ANSWER);
   await page.getByRole("button", { name: "Gönder" }).click();
@@ -112,7 +112,7 @@ async function chooseThenSpin(page, label, choice, choose) {
   const chosenAt = Date.now();
   await spin(page);
   const elapsed = Date.now() - chosenAt;
-  check(`${label}: çevirme bekleme süresinin içinde`, elapsed < HOLD_MS, `${elapsed} ms`);
+  check(`${label}: çevirme bekleme süresinin içinde`, elapsed < RATING_HOLD_MS, `${elapsed} ms`);
   await answerBox(page).waitFor({ timeout: 6000 });
   await page.waitForTimeout(300);
   await checkSaved(page, label, choice.rating);
@@ -137,7 +137,7 @@ async function checkReload(browser, url) {
   await withResult(browser, url, {}, async (page) => {
     await byClick(page, KNEW);
     await page.reload();
-    await spinControl(page).waitFor();
+    await waitSpinReady(page);
     await checkSaved(page, "Yenileme", KNEW.rating);
   });
 }
@@ -174,7 +174,7 @@ async function checkFirstChoiceWins(browser, url) {
       await choose(page);
       const chosen = await page.locator('[data-chosen="true"]').allTextContents();
       check(`${label}: ekranda ilk seçim işaretli`, chosen.length === 1 && chosen[0].startsWith(first), chosen.join());
-      await page.waitForTimeout(HOLD_MS + 600);
+      await page.waitForTimeout(RATING_HOLD_MS + 600);
       await checkSaved(page, label, KNEW.rating);
     });
   }
@@ -188,13 +188,13 @@ async function checkHold(browser, url) {
     await page.waitForTimeout(150);
     await checkSaved(page, "Panel ekrandayken", KNEW.rating);
     check("sonuç satırı görünür ve ekran okuyucuya açık", / tekrar$/.test(await savedLine(page).textContent()) && (await page.locator("[inert] [data-chosen]").count()) === 0);
-    await page.waitForTimeout(HOLD_MS + 500);
+    await page.waitForTimeout(RATING_HOLD_MS + 500);
     check("sonra panel kalkar", (await choiceButton(page, KNEW).count()) === 0);
   });
   await withResult(browser, url, { mode: "full" }, async (page) => {
     await byClick(page, KNEW);
     await spin(page);
-    // Kolun inişi 165 ms; dönüş başlayınca panel söner, beklemeyi doldurmaz.
+    // Dönüş başlayınca panel söner, beklemeyi doldurmaz.
     await page.waitForFunction(() => document.querySelector("[inert] [data-chosen]"), null, { timeout: 350 }).then(
       () => check("çevirince panel beklemeden söner", true),
       () => check("çevirince panel beklemeden söner", false),
