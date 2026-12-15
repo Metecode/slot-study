@@ -7,7 +7,7 @@ import { REPO_URL } from "../content/licenses";
 import styles from "./Footer.module.css";
 
 /* ------------------------------------------------------------------ */
-/* Alt bilgi — kaynak kodu, lisanslar, gizlilik; ikincil olarak sürüm   */
+/* Alt bilgi — kaynak kodu, lisanslar, koşullar, gizlilik; sonra sürüm  */
 /* ------------------------------------------------------------------ */
 
 export function Footer() {
@@ -49,8 +49,14 @@ export function Footer() {
               Lisanslar
             </button>
           </li>
+          {/* Görünen adlar kısa: tam adlarla satır 360 px'e sığmıyor. */}
           <li>
-            <LegalLink page="privacy" className={styles.link}>
+            <LegalLink page="terms" className={styles.link} aria-label="Kullanım Koşulları">
+              Koşullar
+            </LegalLink>
+          </li>
+          <li>
+            <LegalLink page="privacy" className={styles.link} aria-label="Gizlilik Politikası">
               Gizlilik
             </LegalLink>
           </li>

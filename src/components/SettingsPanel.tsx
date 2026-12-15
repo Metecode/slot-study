@@ -8,6 +8,7 @@ import { Collapse } from "./Collapse";
 import { ReminderSetting } from "./ReminderSetting";
 import { SegmentedControl } from "./SegmentedControl";
 import { SettingGroup } from "./SettingGroup";
+import { SettingLinkRow } from "./SettingLinkRow";
 import { SettingRow } from "./SettingRow";
 import type { SegmentedOption } from "./SegmentedControl";
 import { SettingSwitchRow } from "./SettingSwitchRow";
@@ -15,14 +16,14 @@ import { UsageStatsSetting } from "./UsageStatsSetting";
 import styles from "./SettingsPanel.module.css";
 
 /* ------------------------------------------------------------------ */
-/* Makinenin ayarları — varsayılan kapalı, üç grup                     */
+/* Makinenin ayarları — varsayılan kapalı, gruplar halinde              */
 /* ------------------------------------------------------------------ */
 
 /*
   Makineye ait ayarlar, soruya değil: yeri makinenin hemen altı.
-  Üç grup (SettingGroup), her satır tam genişlikte: etiket solda, kontrol
+  Gruplar SettingGroup ile, her satır tam genişlikte: etiket solda, kontrol
   sağda. Görünen satırlar platforma bağlı (Titreşim ve hatırlatıcı
-  yalnızca native'de, kullanım yalnızca ölçüm açıkken); içi boş grup
+  ve Hakkında yalnızca native'de, kullanım yalnızca ölçüm açıkken); içi boş grup
   çizilmez.
   Değerler ve kararlar App'te (useSettings, useReminderSettings); panel
   yalnızca açık/kapalı durumunu kendisi tutar, o da diske yazılmaz.
@@ -136,6 +137,13 @@ export function SettingsPanel({
               <UsageStatsSetting checked={usageEnabled} onChange={onUsageChange} focusRequest={focusRequest} />
             )}
           </SettingGroup>
+
+          {platformFeatures.aboutSettings && (
+            <SettingGroup title="Hakkında">
+              <SettingLinkRow page="terms" label="Kullanım Koşulları" />
+              <SettingLinkRow page="privacy" label="Gizlilik Politikası" />
+            </SettingGroup>
+          )}
         </div>
       </Collapse>
     </div>

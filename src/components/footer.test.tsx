@@ -39,8 +39,15 @@ describe("Footer", () => {
   });
 
   it("birincil bağlantılar sürümden önce gelir", () => {
-    const positions = ["Açık kaynak<", "Lisanslar<", "Gizlilik<", "aria-expanded"].map((text) => html.indexOf(text));
+    const positions = ["Açık kaynak<", "Lisanslar<", "Koşullar<", "Gizlilik<", "aria-expanded"].map((text) =>
+      html.indexOf(text),
+    );
     expect(positions).not.toContain(-1);
     expect(positions).toEqual([...positions].sort((a, b) => a - b));
+  });
+
+  it("yasal bağlantıların erişilebilir adı tam ad", () => {
+    expect(html).toMatch(/<a [^>]*href="\/terms" aria-label="Kullanım Koşulları">Koşullar</);
+    expect(html).toMatch(/<a [^>]*href="\/privacy" aria-label="Gizlilik Politikası">Gizlilik</);
   });
 });

@@ -49,6 +49,8 @@ const android = Capacitor.getPlatform() === "android";
  *   paketteki kopyaya ya da uygulamanın kendisine düşerdi. Bağlantı orada
  *   canlı sitenin mutlak adresine gider, Capacitor onu sistem tarayıcısına
  *   (iOS'ta Safari) verir.
+ * - aboutSettings: Ayarlar'da koşullar ve gizlilik bağlantılarını taşıyan
+ *   "Hakkında" grubu. Web'de aynı bağlantılar alt bilgide yeterli.
  */
 export const platformFeatures = {
   auth: !native,
@@ -57,6 +59,7 @@ export const platformFeatures = {
   reminders: native,
   notificationChannels: android,
   sameOriginPages: !native,
+  aboutSettings: native,
 } as const;
 
 /**
