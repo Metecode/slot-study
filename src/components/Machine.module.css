@@ -149,6 +149,11 @@
   right: 0;
 }
 
+/* Gelen soru bir tekrar: kenarlık sonraki çevirmeye kadar accent kalır. Metni soru kartında. */
+.payline[data-review="true"] .band {
+  border-color: var(--accent);
+}
+
 /* Makara durdu: kenarlık accent'ten normale döner. Bitiş karesi yazılmaz, o anki rengine iner. */
 .band[data-locking="true"] {
   animation: band-lock var(--band-lock-ms) var(--ease-out);

@@ -130,6 +130,7 @@ function Session({ store, warning, save }: SessionProps) {
 
           <Machine
             question={state.current}
+            isReview={state.review !== null}
             allQuestions={QUESTIONS}
             activeCategories={state.activeCategories}
             spinKey={spinKey}

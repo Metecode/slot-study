@@ -50,6 +50,8 @@ const BAY_VARS = {
 export type MachineProps = {
   /** Çekilen soru; spinning'e girerken gelir. */
   question: Question | null;
+  /** Son çekilen soru tekrar zamanı gelmiş bir soru; sonraki çekilişe kadar geçerli. */
+  isReview: boolean;
   /** Tamburların etiket havuzunu türetmek için tüm içerik. */
   allQuestions: readonly Question[];
   /** Havuz yalnızca bu kategorilerdeki sorulardan kurulur. */
@@ -99,6 +101,8 @@ type BuiltLayout = {
   spinKey: number;
   filterKey: string;
   layout: ReelLayout;
+  /** Makaralar hâlâ son çekilen soruyu mu gösteriyor; filtre onu dışarıda bıraktıysa false. */
+  showsDrawn: boolean;
   left: DrumLabels;
   right: DrumLabels;
 };
@@ -106,17 +110,18 @@ type BuiltLayout = {
 function buildLayout(
   pool: readonly Question[],
   question: Question | null,
-  previous: ReelLayout | null,
+  previous: BuiltLayout | null,
   spinKey: number,
   filterKey: string,
 ): BuiltLayout {
   // Soru varsa tambur onu gösterir; yoksa ekrandaki çift havuzda kaldıysa o.
-  const pair = question ? pairOf(question) : restingPair(pool, previous?.pair ?? null);
+  const pair = question ? pairOf(question) : restingPair(pool, previous?.layout.pair ?? null);
   const layout = buildReelLayout(pool, pair, Math.random);
   return {
     spinKey,
     filterKey,
     layout,
+    showsDrawn: question !== null || (previous?.showsDrawn === true && pair === previous.layout.pair),
     // Etiket metni tek yerden: "/" sonrasında satır kırılabilsin (reelLabel.ts).
     left: drumLabels(layout.category, (category) => reelLabel(CATEGORY_LABELS[category])),
     right: drumLabels(layout.topic, reelLabel),
@@ -125,6 +130,7 @@ function buildLayout(
 
 export function Machine({
   question,
+  isReview,
   allQuestions,
   activeCategories,
   spinKey,
@@ -189,7 +195,7 @@ export function Machine({
     question === null &&
     restingPair(pool, built.layout.pair) !== built.layout.pair;
   if (spinChanged || filterChanged || pairLeftPool) {
-    current = buildLayout(pool, question, built.layout, spinKey, filterKey);
+    current = buildLayout(pool, question, built, spinKey, filterKey);
     setBuilt(current);
   }
 
@@ -208,8 +214,14 @@ export function Machine({
   */
   const settleOwner = !rightFrozen ? "right" : !leftFrozen ? "left" : "none";
 
-  // onSettle her render'da yeni bir kapanış, yani efekt tekrar tekrar
-  // çalışabilir; hangi dönüşün açıldığı ayrıca tutuluyor ki tur başına
+  /** Makaralar durdu: tur açılır, gelen soru tekrarsa duyurulur. */
+  function openTurn() {
+    if (isReview) feedback.reviewArrived();
+    onSettle();
+  }
+
+  // openTurn her render'da yeni bir kapanış, efekt de her render'da
+  // çalışıyor; hangi dönüşün açıldığı ayrıca tutuluyor ki tur başına
   // bir kez bildirilsin.
   const openedKeyRef = useRef<number | null>(null);
 
@@ -217,8 +229,8 @@ export function Machine({
     if (settleOwner !== "none" || !spinning) return;
     if (openedKeyRef.current === spinKey) return;
     openedKeyRef.current = spinKey;
-    onSettle();
-  }, [spinKey, settleOwner, spinning, onSettle]);
+    openTurn();
+  });
 
   const [stops, setStops] = useState<readonly [ReelStop, ReelStop]>(() => [
     { spinKey, animated: false },
@@ -230,7 +242,7 @@ export function Machine({
     const stop: ReelStop = { spinKey, animated: plan.reelsAnimated };
     setStops(([left, right]) => (reelIndex === 0 ? [stop, right] : [left, stop]));
     feedback.reelStopped(plan, reelIndex);
-    if (settleOwner === (reelIndex === 0 ? "left" : "right")) onSettle();
+    if (settleOwner === (reelIndex === 0 ? "left" : "right")) openTurn();
   }
 
   const isStopped = (reelIndex: ReelIndex) => !spinning || stops[reelIndex].spinKey === spinKey;
@@ -302,6 +314,7 @@ export function Machine({
   // de boşa gitmesin diye o durumda hiç görünmez.
   const paylineVisible = pool.length > 0;
   const paylineSettled = !spinning && paylineVisible;
+  const showsReview = isReview && paylineSettled && current.showsDrawn;
 
   return (
     <div className={styles.root}>
@@ -363,6 +376,7 @@ export function Machine({
           className={styles.payline}
           data-visible={paylineVisible}
           data-settled={paylineSettled}
+          data-review={showsReview}
           aria-hidden="true"
         >
           <span className={`${styles.band} ${styles.bandLeft}`} data-locking={isLocking(0)} />

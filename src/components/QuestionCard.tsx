@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { KeyboardEvent as ReactKeyboardEvent } from "react";
 
 import { CATEGORY_LABELS } from "../content/labels";
+import type { Review } from "../domain/drawTiers";
 import { MAX_ANSWER_LENGTH } from "../domain/progress";
 import type { QuestionProgress } from "../domain/progress";
 import type { Question } from "../domain/question";
@@ -29,6 +30,8 @@ export type QuestionCardProps = {
   question: Question;
   /** Sorunun kayıtlı ilerlemesi; ilk kez soruluyorsa null. */
   progress: QuestionProgress | null;
+  /** Tekrar zamanı gelmiş bir soruysa çekiliş anındaki kutusu; değilse null. */
+  review: Review | null;
   onSubmit: (answer: string) => void;
   onPass: () => void;
 };
@@ -37,7 +40,7 @@ export type QuestionCardProps = {
  * Cevap metni bileşenin kendi state'inde durur. Soru değişince temizlenmesi
  * çağıran tarafın işi: key={question.id} verilir, bileşen yeniden kurulur.
  */
-export function QuestionCard({ question, progress, onSubmit, onPass }: QuestionCardProps) {
+export function QuestionCard({ question, progress, review, onSubmit, onPass }: QuestionCardProps) {
   const cardRef = useRef<HTMLElement>(null);
   const [answer, setAnswer] = useState("");
   const [hintVisible, setHintVisible] = useState(false);
@@ -76,7 +79,8 @@ export function QuestionCard({ question, progress, onSubmit, onPass }: QuestionC
   return (
     <section ref={cardRef} className={styles.card} tabIndex={-1}>
       {/* Aşama rozeti kutuyu, tekrar sıklığını ve "ilk kez"i tek başına
-          anlatıyor; ayrı rozetleri kalktı. Kategori ve konunun tam adı da
+          anlatıyor; ayrı rozetleri kalktı. Tekrar metni yalnızca zamanı
+          gelmiş soruda: makaranın cyan kenarlığının yazılı karşılığı. Kategori ve konunun tam adı da
           burada: makara ekran okuyucudan gizli ve büyük yazıda tambur
           etiketi kesilebiliyor. Sıra sonuç paneliyle aynı. */}
       <div className={styles.meta}>
@@ -84,6 +88,7 @@ export function QuestionCard({ question, progress, onSubmit, onPass }: QuestionC
         <span className={styles.metaBadge}>{CATEGORY_LABELS[question.category]}</span>
         <span className={styles.metaBadge}>{DIFFICULTY_LABELS[question.difficulty]}</span>
         <span className={styles.metaBadge}>{question.topic}</span>
+        {review && <span className={styles.metaText}>Tekrar · {review.box}. kutu</span>}
       </div>
 
       <h2 className={styles.question}>{question.prompt}</h2>

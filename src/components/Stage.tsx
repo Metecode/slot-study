@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { QuestionCard } from "./QuestionCard";
 import { ResultPanel } from "./result/ResultPanel";
 import { useExitTransition } from "../hooks/useExitTransition";
+import type { Review } from "../domain/drawTiers";
 import type { SessionState } from "../domain/session";
 import type { QuestionProgress, SelfRating } from "../domain/progress";
 import type { Evaluation, Question } from "../domain/question";
@@ -22,7 +23,7 @@ import styles from "./Stage.module.css";
  * dönüyor, sönmekte olan panelin gösterecek bir şeyi kalmıyordu.
  */
 type StageItem =
-  | { kind: "question"; question: Question; progress: QuestionProgress | null }
+  | { kind: "question"; question: Question; progress: QuestionProgress | null; review: Review | null }
   | {
       kind: "result";
       question: Question;
@@ -37,6 +38,7 @@ function stageOf(state: SessionState): StageItem | null {
       kind: "question",
       question: state.current,
       progress: state.progress[state.current.id] ?? null,
+      review: state.review,
     };
   }
   if (state.phase === "evaluated") {
@@ -79,6 +81,7 @@ export function Stage({ state, onSubmit, onPass, onRate, lastAnswer }: StageProp
           <QuestionCard
             question={item.question}
             progress={item.progress}
+            review={item.review}
             onSubmit={onSubmit}
             onPass={onPass}
           />
